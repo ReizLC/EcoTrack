@@ -1,35 +1,39 @@
-
 const formulario = document.getElementById("formulario");
 const tabela = document.getElementById("registros");
+const mensagem = document.getElementById("mensagem-formulario");
 
 formulario.addEventListener("submit", function(event) {
     event.preventDefault();
+    mensagem.textContent = "";
+    mensagem.className = "form-message";
 
     const data = document.getElementById("data").value;
     const area = document.getElementById("area").value;
     const material = document.getElementById("material").value;
-    const responsavel = document.getElementById("responsavel").value;
+    const responsavel = document.getElementById("responsavel").value.trim();
     const bruto = Number(document.getElementById("bruto").value);
     const tara = Number(document.getElementById("tara").value);
+    const empilhador = document.getElementById("empilhador").value.trim();
+    const observacao = document.getElementById("observacao").value.trim();
 
-    const empilhador = document.getElementById("empilhador").value;
-    const observacao = document.getElementById("observacao").value;
-
-    if (bruto < tara) {
-        alert("O peso bruto não pode ser menor que a tara.");
+    if (!Number.isFinite(bruto) || !Number.isFinite(tara) || bruto < tara) {
+        mensagem.textContent = "Confira os pesos: o bruto precisa ser maior ou igual à tara.";
+        mensagem.classList.add("error");
+        document.getElementById("bruto").focus();
         return;
     }
 
     const liquido = bruto - tara;
-
     const linha = document.createElement("tr");
 
     const valores = [
         data,
         area,
         material,
-        responsavel,
-        liquido.toFixed(2) + " kg"
+        responsavel || "—",
+        bruto.toFixed(2),
+        tara.toFixed(2),
+        liquido.toFixed(2)
     ];
 
     valores.forEach(function(valor) {
@@ -38,13 +42,13 @@ formulario.addEventListener("submit", function(event) {
         linha.appendChild(celula);
     });
 
-    tabela.appendChild(linha);
+    tabela.prepend(linha);
 
     console.log({
         data,
         area,
         material,
-        responsavel,
+        responsavel: responsavel || null,
         bruto,
         tara,
         liquido,
@@ -53,6 +57,6 @@ formulario.addEventListener("submit", function(event) {
     });
 
     formulario.reset();
-
-    alert("Movimentação registrada com sucesso!");
+    mensagem.textContent = "Movimentação registrada.";
+    mensagem.classList.add("success");
 });
