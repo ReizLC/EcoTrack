@@ -1,4 +1,3 @@
-
 * {
     margin: 0;
     padding: 0;
@@ -85,6 +84,11 @@ label {
     font-weight: bold;
 }
 
+.optional {
+    color: #718078;
+    font-weight: normal;
+}
+
 input,
 select {
     width: 100%;
@@ -103,7 +107,7 @@ select:focus {
 }
 
 button {
-    margin-top: 25px;
+    margin-top: 18px;
     padding: 13px 22px;
     border: none;
     border-radius: 6px;
@@ -118,6 +122,20 @@ button:hover {
     background: #195d37;
 }
 
+.form-message {
+    min-height: 18px;
+    margin-top: 16px;
+    font-size: 13px;
+}
+
+.form-message.success {
+    color: #247447;
+}
+
+.form-message.error {
+    color: #b42318;
+}
+
 .table-container {
     overflow-x: auto;
 }
@@ -126,7 +144,7 @@ table {
     width: 100%;
     border-collapse: collapse;
     margin-top: 20px;
-    min-width: 650px;
+    min-width: 850px;
 }
 
 th,
@@ -135,6 +153,7 @@ td {
     text-align: left;
     border-bottom: 1px solid #edf0ed;
     font-size: 13px;
+    white-space: nowrap;
 }
 
 th {
