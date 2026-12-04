@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack | Controle de Resíduos</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">EcoTrack</div>
+        <span>Controle de Movimentação de Resíduos</span>
+    </header>
+
+    <main>
+        <section class="welcome">
+            <h1>Controle de Resíduos</h1>
+            <p>Registro e acompanhamento de movimentações.</p>
+        </section>
+
+        <section class="form-card">
+            <h2>Nova movimentação</h2>
+
+            <form id="formulario">
+                <div class="form-grid">
+
+                    <div>
+                        <label for="data">Data</label>
+                        <input type="date" id="data" required>
+                    </div>
+
+                    <div>
+                        <label for="area">Área</label>
+                        <select id="area" required>
+                            <option value="">Selecione</option>
+                            <option>DPA</option>
+                            <option>Embalagem</option>
+                            <option>Fabricação</option>
+                            <option>Impressão</option>
+                            <option>Recuperação</option>
+                            <option>Química Envase</option>
+                            <option>Lã de Aço</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="material">Material</label>
+                        <select id="material" required>
+                            <option value="">Selecione</option>
+                            <option>PEAD</option>
+                            <option>PET</option>
+                            <option>PEBD sujo</option>
+                            <option>PEBD limpo</option>
+                            <option>Papelão sucata</option>
+                            <option>Papelão insumo</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="responsavel">Responsável</label>
+                        <input type="text" id="responsavel" required>
+                    </div>
+
+                    <div>
+                        <label for="bruto">Peso bruto (kg)</label>
+                        <input type="number" id="bruto" min="0" step="0.01" required>
+                    </div>
+
+                    <div>
+                        <label for="tara">Tara (kg)</label>
+                        <input type="number" id="tara" min="0" step="0.01" required>
+                    </div>
+
+                    <div>
+                        <label for="empilhador">Empilhador</label>
+                        <input type="text" id="empilhador">
+                    </div>
+
+                    <div>
+                        <label for="observacao">Observação</label>
+                        <input type="text" id="observacao">
+                    </div>
+
+                </div>
+
+                <button type="submit">Registrar movimentação</button>
+            </form>
+        </section>
+
+        <section class="table-card">
+            <h2>Movimentações registradas</h2>
+            <p>Os registros desta demonstração aparecerão abaixo.</p>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Área</th>
+                            <th>Material</th>
+                            <th>Responsável</th>
+                            <th>Peso líquido</th>
+                        </tr>
+                    </thead>
+                    <tbody id="registros">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer>EcoTrack • Protótipo inicial</footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
