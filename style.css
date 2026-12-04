@@ -1,0 +1,169 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f3f6f4;
+    color: #26332b;
+}
+
+header {
+    background: #173f2c;
+    color: white;
+    padding: 22px 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+}
+
+header span {
+    font-size: 14px;
+    color: #d4e5d9;
+}
+
+main {
+    max-width: 1200px;
+    margin: 35px auto;
+    padding: 0 25px;
+}
+
+.welcome {
+    margin-bottom: 28px;
+}
+
+.welcome h1 {
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.welcome p,
+.table-card p {
+    color: #718078;
+    font-size: 14px;
+}
+
+.form-card,
+.table-card {
+    background: white;
+    padding: 28px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+h2 {
+    font-size: 19px;
+    margin-bottom: 23px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.form-grid div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+label {
+    font-size: 13px;
+    font-weight: bold;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dce4de;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 14px;
+    color: #26332b;
+}
+
+input:focus,
+select:focus {
+    outline: 2px solid #8bb99a;
+    border-color: #287449;
+}
+
+button {
+    margin-top: 25px;
+    padding: 13px 22px;
+    border: none;
+    border-radius: 6px;
+    background: #247447;
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #195d37;
+}
+
+.table-container {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    min-width: 650px;
+}
+
+th,
+td {
+    padding: 14px;
+    text-align: left;
+    border-bottom: 1px solid #edf0ed;
+    font-size: 13px;
+}
+
+th {
+    background: #f4f7f5;
+    color: #53645a;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #87938b;
+    font-size: 12px;
+}
+
+@media (max-width: 650px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    header {
+        padding: 20px 5%;
+    }
+
+    main {
+        padding: 0 15px;
+    }
+
+    .form-card,
+    .table-card {
+        padding: 20px;
+    }
+}
