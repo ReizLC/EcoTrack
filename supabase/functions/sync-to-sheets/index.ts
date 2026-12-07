@@ -106,7 +106,10 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  return await userHandler(req);
+  const response = await userHandler(req);
+  const headers = new Headers(response.headers);
+  Object.entries(corsHeaders).forEach(([key, value]) => headers.set(key, value));
+  return new Response(response.body, { status: response.status, headers });
 });
 
 function response_(body: Record<string, unknown>, status = 200) {
