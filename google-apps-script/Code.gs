@@ -96,6 +96,18 @@ function findPetTargetRow_(sheet,isoDate) {
   throw new Error("month_block_full:"+month);
 }
 
+
+function getPetTargetForReservedRow_(sheet,row,isoDate) {
+  let header=row-1;
+  while(header>1 && normalize_(sheet.getRange(header,1).getDisplayValue())!=="dia")header--;
+  if(header<=1)throw new Error("reserved_row_header_not_found");
+  const hs=sheet.getRange(header,1,1,8).getDisplayValues()[0], cols={};
+  hs.forEach((h,i)=>{const k=normalize_(h);if(k)cols[k]=i+1;});
+  ["dia","area","unidade","peso"].forEach(k=>{if(!cols[k])throw new Error("reserved_row_missing_column:"+k);});
+  const day=Number(isoDate.split("-")[2]);
+  return {row:row,columns:cols,day:day};
+}
+
 function writeMovement_(sheet,target,m) {
   const values={dia:target.day,area:m.area,responsavel:m.responsavel||"",unidade:m.unidade,
     peso:Number(m.peso_liquido),empilhador:m.empilhador||"",observacao:m.observacao||"",
