@@ -25,20 +25,22 @@ function doPost(e) {
     const sheet = ss.getSheetByName(ALLOWED_SHEET);
     if (!sheet) throw new Error("target_sheet_not_found");
     const log = getLogSheet_(ss);
-    const oldLogRow = findLogRow_(log, m.id);
+    const oldLogRow = findLogRow_(log,m.id);
+    let reservedTarget = null;
     if (oldLogRow) {
       const status = log.getRange(oldLogRow,4).getValue();
       const oldTargetRow = Number(log.getRange(oldLogRow,3).getValue());
       if (status === "done") return json_({ok:true,duplicate:true,row:oldTargetRow});
       if (oldTargetRow && rowMatchesMovement_(sheet,oldTargetRow,m)) {
-        sheet.getRange(oldTargetRow,1).setNote("EcoTrack ID: "+m.id);
         log.getRange(oldLogRow,4).setValue("done");
         log.getRange(oldLogRow,5).setValue(new Date());
         return json_({ok:true,recovered:true,row:oldTargetRow});
       }
+      // If a previous attempt partially wrote data, reuse its reserved row.
+      if (oldTargetRow) reservedTarget = getPetTargetForReservedRow_(sheet,oldTargetRow,m.data_movimentacao);
     }
 
-    const target = findPetTargetRow_(sheet,m.data_movimentacao);
+    const target = reservedTarget || findPetTargetRow_(sheet,m.data_movimentacao);
     const logRow = oldLogRow || appendPendingLog_(log,m.id,ALLOWED_SHEET);
     log.getRange(logRow,3).setValue(target.row);
     log.getRange(logRow,4).setValue("pending");
