@@ -31,7 +31,7 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   const { data: movement, error: readError } = await ctx.supabaseAdmin
     .from("movimentacoes")
-    .select("id,data_movimentacao,area,material,responsavel,unidade,peso_liquido,empilhador,observacao,status_envio,tentativas_envio")
+    .select("id,data_movimentacao,area,material,responsavel,unidade,peso_liquido,empilhador,observacao,status_envio,tentativas_envio,sheet_aba,sheet_linha")
     .eq("id", id)
     .maybeSingle();
 
