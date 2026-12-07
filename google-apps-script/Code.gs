@@ -109,15 +109,9 @@ function writeMovement_(sheet,target,m) {
 }
 
 function rowMatchesMovement_(sheet,row,m) {
-  const day=Number(m.data_movimentacao.split("-")[2]);
-  let header=row-1;
-  while(header>1 && normalize_(sheet.getRange(header,1).getDisplayValue())!=="dia")header--;
-  const hs=sheet.getRange(header,1,1,8).getDisplayValues()[0].map(normalize_), cols={};
-  hs.forEach((h,i)=>{if(h)cols[h]=i+1;});
-  if(!cols.dia||!cols.area||!cols.peso)return false;
-  return Number(sheet.getRange(row,cols.dia).getValue())===day &&
-    String(sheet.getRange(row,cols.area).getValue())===String(m.area) &&
-    Math.abs(Number(sheet.getRange(row,cols.peso).getValue())-Number(m.peso_liquido))<0.0001;
+  // Only the UUID note proves that all field writes completed. If the script
+  // stopped before setting the note, retry the same reserved row.
+  return sheet.getRange(row,1).getNote() === "EcoTrack ID: " + m.id;
 }
 
 function getLogSheet_(ss) {
