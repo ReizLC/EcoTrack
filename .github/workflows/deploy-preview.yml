@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - feature/pet-sheets-adapter
-    paths-ignore:
-      - ".github/workflows/deploy-preview.yml"
   workflow_dispatch:
 
 permissions:
