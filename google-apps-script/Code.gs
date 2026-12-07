@@ -92,8 +92,15 @@ function findPetTargetRow_(sheet,isoDate) {
   headers.forEach((h,i)=>{const k=normalize_(h);if(k)cols[k]=i+1;});
   ["dia","area","unidade","peso"].forEach(k=>{if(!cols[k])throw new Error("required_column_missing:"+k+":"+month);});
   for(let r=headerRow+1;r<=endRow;r++) {
-    const c=sheet.getRange(r,cols.dia);
-    if(!c.getValue() && !c.getFormula()) return {row:r,columns:cols,day:p[2]};
+    // Do not treat a row as available just because its date cell is blank.
+    // Some existing PET records (notably in March) have other fields filled
+    // while the day is missing. Only use a completely empty A:H row.
+    const rowRange=sheet.getRange(r,1,1,8);
+    const rowValues=rowRange.getValues()[0];
+    const rowFormulas=rowRange.getFormulas()[0];
+    const completelyEmpty=rowValues.every(v=>v==="" || v===null) &&
+      rowFormulas.every(f=>!f);
+    if(completelyEmpty) return {row:r,columns:cols,day:p[2]};
   }
   throw new Error("month_block_full:"+month);
 }
