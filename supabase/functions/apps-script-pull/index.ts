@@ -30,10 +30,16 @@ Deno.serve(async (req: Request) => {
     if (action === "complete") {
       const row = Number(body.sheet_row);
       if (!Number.isInteger(row) || row < 1) return json({ error: "invalid_sheet_row" }, 400);
+      const { data: movement, error: movementError } = await admin.from("movimentacoes")
+        .select("material").eq("id", id).maybeSingle();
+      if (movementError || !movement) return json({ error: "movement_not_found" }, 404);
+      const material = String(movement.material || "").trim().toUpperCase();
+      const targetSheet = material === "PEAD" ? "26-PEAD" : material === "PET" ? "27-PET" : "";
+      if (!targetSheet) return json({ error: "unsupported_material" }, 422);
       const { data, error } = await admin.from("movimentacoes").update({
-        status_envio: "enviado", enviado_em: new Date().toISOString(), sheet_aba: String((data as { material?: string }).material || "").trim().toUpperCase() === "PEAD" ? "26-PEAD" : "27-PET",
+        status_envio: "enviado", enviado_em: new Date().toISOString(), sheet_aba: targetSheet,
         sheet_linha: row, erro_envio: null
-      }).eq("id", id).select("id,material").maybeSingle();
+      }).eq("id", id).select("id").maybeSingle();
       if (error || !data) return json({ error: "completion_update_failed" }, 500);
       return json({ ok: true, status: "enviado" });
     }
