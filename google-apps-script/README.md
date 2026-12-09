@@ -1,24 +1,23 @@
 # Adaptador Google Sheets — piloto PET
 
-Este primeiro adaptador é limitado à aba **27-PET**. Use somente uma cópia de teste do XLSX importada para Google Sheets; não publique contra a planilha oficial.
+A integração usa **pull**: o Apps Script consulta o Supabase a cada minuto, grava os registros pendentes e confirma o resultado. Não é necessário publicar Apps Script como Web App.
 
-## Configuração
+## Preparação
 
-1. Importe uma cópia do arquivo para Google Sheets.
-2. Abra **Extensões → Apps Script** e substitua o conteúdo de Code.gs pelo arquivo deste diretório.
-3. Em **Configurações do projeto → Propriedades do script**, crie `ECOTRACK_SPREADSHEET_ID` com o ID da cópia e `ECOTRACK_WEBHOOK_SECRET` com um segredo longo e aleatório.
-4. Implante como Aplicativo da Web, executando como sua conta. O serviço chamador precisa acessar o endpoint e enviar o segredo. Nunca coloque esse segredo no frontend.
-5. Teste com um registro fictício e confira linha, fórmulas e totais antes de conectar o Supabase.
+1. Use uma cópia de teste da planilha importada para Google Sheets; não conecte a planilha oficial antes de validar.
+2. Abra Extensões → Apps Script na cópia e substitua Code.gs pelo arquivo deste diretório.
+3. Em Configurações do projeto → Propriedades do script, configure:
+   - `ECOTRACK_SPREADSHEET_ID`: ID da cópia de teste.
+   - `ECOTRACK_SUPABASE_PULL_URL`: `https://vbafveiouctjgfqgbjbv.supabase.co/functions/v1/apps-script-pull`.
+   - `ECOTRACK_PULL_SECRET`: token de integração fornecido separadamente.
+4. Selecione `installMinuteTrigger` no editor e execute uma vez. Autorize as permissões solicitadas.
+5. Verifique a aba 27-PET e a tabela EcoTrack antes de apontar para a planilha oficial.
 
-## Contrato HTTP
+## Operação
 
-Envie um POST JSON com `secret`, `sheet: "27-PET"` e `movement` contendo `id`, `data_movimentacao` (YYYY-MM-DD), `area`, `unidade`, `peso_liquido` e, opcionalmente, `responsavel`, `empilhador`, `observacao` e `medida`.
-
-A coluna PESO recebe o peso líquido calculado pelo EcoTrack. O XLSX tem uma coluna PESO, não colunas separadas para bruto e tara. O adaptador localiza o mês pelo título, confere os cabeçalhos, respeita a linha Total do mês, ignora campos inexistentes no cabeçalho e não grava sobre fórmulas. Um log oculto `_EcoTrack_Log` evita duplicações pelo UUID.
-
-## Limites
-
-- Somente 27-PET está habilitada.
-- Campos não disponíveis no cabeçalho de determinado mês não são forçados em outras colunas.
-- A integração deve ser chamada por um serviço server-side (próxima etapa: Supabase Edge Function), nunca diretamente pelo navegador.
-- A importação de XLSX para Sheets pode alterar fórmulas e formatação; a cópia precisa ser conferida antes do piloto.
+- O acionador busca até 30 movimentações PET pendentes ou com erro por execução.
+- O script usa LockService e o log oculto `_EcoTrack_Log` com UUID para evitar duplicação em reexecuções.
+- A coluna PESO recebe o peso líquido. Bruto e tara permanecem no Supabase.
+- Quando existe coluna Empilhador, ela recebe esse campo. Quando não existe, Empilhador é usado em RESPONSÁVEL somente se Responsável estiver vazio.
+- O sistema não grava em linhas preenchidas nem sobre fórmulas e respeita o limite Total do mês.
+- A interface atualiza o status periodicamente; o tempo típico de sincronização depende do acionador do Apps Script.
