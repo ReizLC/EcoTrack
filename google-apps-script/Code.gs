@@ -1,11 +1,11 @@
 /**
- * EcoTrack -> Google Sheets pull adapter (pilot: 27-PET only).
+ * EcoTrack -> Google Sheets adapter (pilot: PET + PEAD).
  * Script Properties:
  * ECOTRACK_SPREADSHEET_ID
  * ECOTRACK_SUPABASE_PULL_URL
  * ECOTRACK_PULL_SECRET
  */
-const ALLOWED_SHEET = "27-PET";
+const MATERIAL_SHEETS = Object.freeze({ PET: "27-PET", PEAD: "26-PEAD" });
 const LOG_SHEET = "_EcoTrack_Log";
 const MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const PULL_BATCH_SIZE = 30;
@@ -27,9 +27,6 @@ function syncPendingMovements() {
     const spreadsheetId = props.getProperty("ECOTRACK_SPREADSHEET_ID");
     if (!spreadsheetId) throw new Error("ECOTRACK_SPREADSHEET_ID_not_configured");
     const ss = SpreadsheetApp.openById(spreadsheetId);
-    const sheet = ss.getSheetByName(ALLOWED_SHEET);
-    if (!sheet) throw new Error("target_sheet_not_found");
-
     const batch = pull_({ action: "pull", limit: PULL_BATCH_SIZE });
     if (!Array.isArray(batch.movements)) throw new Error("invalid_pull_response");
     const log = getLogSheet_(ss);
@@ -37,6 +34,10 @@ function syncPendingMovements() {
     batch.movements.forEach(m => {
       try {
         validateMovement_(m);
+        const targetName = MATERIAL_SHEETS[String(m.material).trim().toUpperCase()];
+        const sheet = ss.getSheetByName(targetName);
+        if (!sheet) throw new Error("target_sheet_not_found:" + targetName);
+
         const oldLogRow = findLogRow_(log, m.id);
         if (oldLogRow && log.getRange(oldLogRow, 4).getValue() === "done") {
           const doneRow = Number(log.getRange(oldLogRow, 3).getValue());
@@ -54,11 +55,12 @@ function syncPendingMovements() {
             post_({ action: "complete", movement_id: m.id, sheet_row: oldTargetRow });
             return;
           }
-          if (oldTargetRow) reservedTarget = getPetTargetForReservedRow_(sheet, oldTargetRow, m.data_movimentacao);
+          if (oldTargetRow) reservedTarget = getTargetForReservedRow_(sheet, oldTargetRow, m.data_movimentacao);
         }
 
-        const target = reservedTarget || findPetTargetRow_(sheet, m.data_movimentacao);
-        const logRow = oldLogRow || appendPendingLog_(log, m.id, ALLOWED_SHEET);
+        const target = reservedTarget || findTargetRow_(sheet, m.data_movimentacao);
+        const logRow = oldLogRow || appendPendingLog_(log, m.id, targetName);
+        log.getRange(logRow, 2).setValue(targetName);
         log.getRange(logRow, 3).setValue(target.row);
         log.getRange(logRow, 4).setValue("pending");
         writeMovement_(sheet, target, m);
@@ -113,22 +115,25 @@ function validateMovement_(m) {
   if (!String(m.area || "").trim()) throw new Error("area_required");
   if (m.peso_liquido === null || m.peso_liquido === undefined || !isFinite(Number(m.peso_liquido)) || Number(m.peso_liquido) < 0) throw new Error("peso_liquido_required");
   if (!String(m.unidade || "").trim()) throw new Error("unidade_required");
-  if (String(m.material || "").trim().toUpperCase() !== "PET") throw new Error("pilot_only_supports_PET");
+  const material = String(m.material || "").trim().toUpperCase();
+  if (!MATERIAL_SHEETS[material]) throw new Error("unsupported_material:" + material);
 }
 
-function findPetTargetRow_(sheet, isoDate) {
+function findTargetRow_(sheet, isoDate) {
   const p = isoDate.split("-").map(Number), month = MONTHS[p[1] - 1], last = sheet.getLastRow();
   let monthRow = 0;
   for (let r = 1; r < last; r++) {
-    if (normalize_(sheet.getRange(r, 1).getDisplayValue()) === month &&
-        normalize_(sheet.getRange(r + 1, 1).getDisplayValue()) === "dia") { monthRow = r; break; }
+    const row = sheet.getRange(r, 1, 1, 8).getDisplayValues()[0].map(normalize_);
+    const nextFirstCell = normalize_(sheet.getRange(r + 1, 1).getDisplayValue());
+    if (row.indexOf(month) !== -1 && nextFirstCell === "dia") { monthRow = r; break; }
   }
   if (!monthRow) throw new Error("month_block_not_found:" + month);
   const headerRow = monthRow + 1;
   let nextMonth = last + 1;
   for (let r = headerRow + 1; r <= last; r++) {
-    const v = normalize_(sheet.getRange(r, 1).getDisplayValue());
-    if (MONTHS.indexOf(v) !== -1 && normalize_(sheet.getRange(r + 1, 1).getDisplayValue()) === "dia") { nextMonth = r; break; }
+    const row = sheet.getRange(r, 1, 1, 8).getDisplayValues()[0].map(normalize_);
+    const nextFirstCell = normalize_(sheet.getRange(r + 1, 1).getDisplayValue());
+    if (row.some(v => MONTHS.indexOf(v) !== -1) && nextFirstCell === "dia") { nextMonth = r; break; }
   }
   let endRow = nextMonth - 1;
   for (let r = headerRow + 1; r < nextMonth; r++) {
@@ -147,7 +152,7 @@ function findPetTargetRow_(sheet, isoDate) {
   throw new Error("month_block_full:" + month);
 }
 
-function getPetTargetForReservedRow_(sheet, row, isoDate) {
+function getTargetForReservedRow_(sheet, row, isoDate) {
   let header = row - 1;
   while (header > 1 && normalize_(sheet.getRange(header, 1).getDisplayValue()) !== "dia") header--;
   if (header <= 1) throw new Error("reserved_row_header_not_found");
@@ -158,12 +163,11 @@ function getPetTargetForReservedRow_(sheet, row, isoDate) {
 }
 
 function writeMovement_(sheet, target, m) {
-  const hasEmpilhadorColumn = Boolean(target.columns.empilhador);
-  const responsible = m.responsavel || (!hasEmpilhadorColumn ? (m.empilhador || "") : "");
   const values = {
-    dia: target.day, area: m.area, responsavel: responsible, unidade: m.unidade,
-    peso: Number(m.peso_liquido), empilhador: hasEmpilhadorColumn ? (m.empilhador || "") : "",
-    observacao: m.observacao || "", obs: m.observacao || "", medida: m.medida || ""
+    dia: target.day, area: m.area, responsavel: m.responsavel || "",
+    unidade: m.unidade, peso: Number(m.peso_liquido),
+    empilhador: m.empilhador || "", observacao: m.observacao || "",
+    obs: m.observacao || "", medida: m.medida || ""
   };
   Object.keys(values).forEach(k => {
     const col = target.columns[k];
