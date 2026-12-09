@@ -1,0 +1,56 @@
+name: Deploy EcoTrack with safe preview
+
+on:
+  push:
+    branches:
+      - feature/pet-sheets-adapter
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout published main site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+          persist-credentials: false
+
+      - name: Checkout PET pilot branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/pet-sheets-adapter
+          path: preview-source
+          persist-credentials: false
+
+      - name: Assemble published site and isolated preview
+        run: |
+          mkdir -p site/preview
+          cp preview-source/index.html preview-source/script.js preview-source/style.css site/preview/
+          touch site/.nojekyll
+          touch site/preview/.nojekyll
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

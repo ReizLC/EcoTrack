@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#173f2c">
     <title>EcoTrack | Controle de Resíduos</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -15,92 +16,122 @@
     <main>
         <section class="welcome">
             <h1>Controle de Resíduos</h1>
-            <p>Registro e acompanhamento de movimentações.</p>
+            <p>Registro digital de movimentações — piloto PET.</p>
         </section>
 
-        <section class="form-card">
-            <h2>Nova movimentação</h2>
-            <form id="formulario">
-                <div class="form-grid">
+        <section class="form-card auth-card" id="login-card">
+            <h2>Acessar o EcoTrack</h2>
+            <p class="section-help">Entre com o usuário criado no Supabase Auth.</p>
+            <form id="login-form">
+                <div class="form-grid login-grid">
                     <div>
-                        <label for="data">Data</label>
-                        <input type="date" id="data" required>
+                        <label for="email">E-mail</label>
+                        <input type="email" id="email" autocomplete="username" required>
                     </div>
                     <div>
-                        <label for="area">Área</label>
-                        <select id="area" required>
-                            <option value="">Selecione</option>
-                            <option>DPA</option>
-                            <option>Embalagem</option>
-                            <option>Fabricação</option>
-                            <option>Impressão</option>
-                            <option>Recuperação</option>
-                            <option>Química Envase</option>
-                            <option>Lã de Aço</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="material">Material</label>
-                        <select id="material" required>
-                            <option value="">Selecione</option>
-                            <option>PEAD</option>
-                            <option>PET</option>
-                            <option>PEBD sujo</option>
-                            <option>PEBD limpo</option>
-                            <option>Papelão sucata</option>
-                            <option>Papelão insumo</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="responsavel">Responsável <span class="optional">(opcional)</span></label>
-                        <input type="text" id="responsavel">
-                    </div>
-                    <div>
-                        <label for="bruto">Peso bruto (kg)</label>
-                        <input type="number" id="bruto" min="0" step="0.01" required>
-                    </div>
-                    <div>
-                        <label for="tara">Tara (kg)</label>
-                        <input type="number" id="tara" min="0" step="0.01" required>
-                    </div>
-                    <div>
-                        <label for="empilhador">Empilhador</label>
-                        <input type="text" id="empilhador">
-                    </div>
-                    <div>
-                        <label for="observacao">Observação</label>
-                        <input type="text" id="observacao">
+                        <label for="senha">Senha</label>
+                        <input type="password" id="senha" autocomplete="current-password" required>
                     </div>
                 </div>
-
-                <p id="mensagem-formulario" class="form-message" role="status" aria-live="polite"></p>
-                <button type="submit">Registrar movimentação</button>
+                <p id="mensagem-login" class="form-message" role="status" aria-live="polite"></p>
+                <button id="login-button" type="submit">Entrar</button>
             </form>
         </section>
 
-        <section class="table-card">
-            <h2>Movimentações registradas</h2>
-            <p>Os registros desta demonstração aparecerão abaixo.</p>
-            <div class="table-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Data</th>
-                            <th>Área</th>
-                            <th>Material</th>
-                            <th>Responsável</th>
-                            <th>Bruto (kg)</th>
-                            <th>Tara (kg)</th>
-                            <th>Líquido (kg)</th>
-                        </tr>
-                    </thead>
-                    <tbody id="registros"></tbody>
-                </table>
-            </div>
-        </section>
+        <div id="app-area" hidden>
+            <section class="user-bar">
+                <span id="usuario-atual"></span>
+                <button id="logout-button" class="secondary-button" type="button">Sair</button>
+            </section>
+
+            <section class="pilot-notice">
+                <strong>Piloto em validação</strong>
+                <span>Esta versão registra somente PET e sincroniza com a aba 27-PET da planilha de teste.</span>
+            </section>
+
+            <section class="form-card">
+                <h2>Nova movimentação</h2>
+                <form id="formulario">
+                    <div class="form-grid">
+                        <div>
+                            <label for="data">Data</label>
+                            <input type="date" id="data" required>
+                        </div>
+                        <div>
+                            <label for="area">Área</label>
+                            <select id="area" required>
+                                <option value="">Selecione</option>
+                                <option>DPA</option>
+                                <option>Embalagem</option>
+                                <option>Fabricação</option>
+                                <option>Impressão</option>
+                                <option>Recuperação</option>
+                                <option>Química Envase</option>
+                                <option>Lã de Aço</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="material">Material</label>
+                            <input id="material" type="text" value="PET" readonly>
+                        </div>
+                        <div>
+                            <label for="responsavel">Responsável <span class="optional">(opcional)</span></label>
+                            <input type="text" id="responsavel" maxlength="120">
+                        </div>
+                        <div>
+                            <label for="bruto">Peso bruto (kg)</label>
+                            <input type="number" id="bruto" min="0.01" step="0.01" required>
+                        </div>
+                        <div>
+                            <label for="tara">Tara (kg)</label>
+                            <input type="number" id="tara" min="0" step="0.01" required>
+                        </div>
+                        <div>
+                            <label for="empilhador">Empilhador <span class="optional">(opcional)</span></label>
+                            <input type="text" id="empilhador" maxlength="120">
+                        </div>
+                        <div>
+                            <label for="observacao">Observação <span class="optional">(opcional)</span></label>
+                            <input type="text" id="observacao" maxlength="500">
+                        </div>
+                    </div>
+                    <p id="mensagem-formulario" class="form-message" role="status" aria-live="polite"></p>
+                    <button id="submit-button" type="submit">Registrar movimentação</button>
+                </form>
+            </section>
+
+            <section class="table-card">
+                <div class="table-heading">
+                    <div>
+                        <h2>Movimentações registradas</h2>
+                        <p class="section-help">Registros vinculados à sua conta.</p>
+                    </div>
+                    <button id="refresh-button" class="secondary-button" type="button">Atualizar</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Área</th>
+                                <th>Responsável</th>
+                                <th>Bruto (kg)</th>
+                                <th>Tara (kg)</th>
+                                <th>Líquido (kg)</th>
+                                <th>Envio</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registros">
+                            <tr><td colspan="8" class="empty-state">Carregando registros...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
     </main>
 
-    <footer>EcoTrack • Protótipo inicial</footer>
-    <script src="script.js"></script>
+    <footer>EcoTrack • Protótipo de validação • PET</footer>
+    <script type="module" src="script.js"></script>
 </body>
 </html>
