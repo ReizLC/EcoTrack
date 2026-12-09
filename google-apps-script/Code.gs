@@ -64,6 +64,7 @@ function syncPendingMovements() {
         log.getRange(logRow, 3).setValue(target.row);
         log.getRange(logRow, 4).setValue("pending");
         writeMovement_(sheet, target, m);
+        updateMonthlyTotal_(sheet, target);
         sheet.getRange(target.row, 1).setNote("EcoTrack ID: " + m.id);
         SpreadsheetApp.flush();
         log.getRange(logRow, 4).setValue("done");
@@ -135,10 +136,10 @@ function findTargetRow_(sheet, isoDate) {
     const nextFirstCell = normalize_(sheet.getRange(r + 1, 1).getDisplayValue());
     if (row.some(v => MONTHS.indexOf(v) !== -1) && nextFirstCell === "dia") { nextMonth = r; break; }
   }
-  let endRow = nextMonth - 1;
+  let endRow = nextMonth - 1, totalRow = 0;
   for (let r = headerRow + 1; r < nextMonth; r++) {
     const labels = sheet.getRange(r, 1, 1, 8).getDisplayValues()[0].map(normalize_);
-    if (labels.indexOf("total do mes") !== -1) { endRow = r - 1; break; }
+    if (labels.indexOf("total do mes") !== -1) { totalRow = r; endRow = r - 1; break; }
   }
   const headers = sheet.getRange(headerRow, 1, 1, 8).getDisplayValues()[0], cols = {};
   headers.forEach((h, i) => { const k = normalize_(h); if (k) cols[k] = i + 1; });
@@ -147,7 +148,7 @@ function findTargetRow_(sheet, isoDate) {
     const range = sheet.getRange(r, 1, 1, 8);
     const values = range.getValues()[0], formulas = range.getFormulas()[0];
     const empty = values.every(v => v === "" || v === null) && formulas.every(f => !f);
-    if (empty) return { row: r, columns: cols, day: p[2] };
+    if (empty) return { row: r, columns: cols, day: p[2], dataStart: headerRow + 1, totalRow: totalRow };
   }
   throw new Error("month_block_full:" + month);
 }
@@ -159,7 +160,43 @@ function getTargetForReservedRow_(sheet, row, isoDate) {
   const hs = sheet.getRange(header, 1, 1, 8).getDisplayValues()[0], cols = {};
   hs.forEach((h, i) => { const k = normalize_(h); if (k) cols[k] = i + 1; });
   ["dia", "area", "unidade", "peso"].forEach(k => { if (!cols[k]) throw new Error("reserved_row_missing_column:" + k); });
-  return { row: row, columns: cols, day: Number(isoDate.split("-")[2]) };
+  const totalRow = findTotalRowForHeader_(sheet, header);
+  return { row: row, columns: cols, day: Number(isoDate.split("-")[2]), dataStart: header + 1, totalRow: totalRow };
+}
+
+function findTotalRowForHeader_(sheet, headerRow) {
+  const last = sheet.getLastRow();
+  for (let r = headerRow + 1; r <= last; r++) {
+    const labels = sheet.getRange(r, 1, 1, 8).getDisplayValues()[0].map(normalize_);
+    if (labels.indexOf("total do mes") !== -1) return r;
+    const nextFirstCell = normalize_(sheet.getRange(r + 1, 1).getDisplayValue());
+    if (labels.some(v => MONTHS.indexOf(v) !== -1) && nextFirstCell === "dia") return 0;
+  }
+  return 0;
+}
+
+function updateMonthlyTotal_(sheet, target) {
+  if (!target.totalRow) return;
+  const formulas = sheet.getRange(target.totalRow, 1, 1, 8).getFormulas()[0];
+  const formulaIndex = formulas.findIndex(f => /^=SUM\(/i.test(f || ""));
+  if (formulaIndex < 0) return;
+  const col = columnToLetter_(target.columns.peso);
+  const formula = formulas[formulaIndex];
+  const match = formula.match(new RegExp("^=SUM\\(\\$?" + col + "\\$?(\\d+):\\$?" + col + "\\$?(\\d+)\\)$", "i"));
+  if (!match || Number(match[1]) !== target.dataStart) return;
+  if (Number(match[2]) < target.row) {
+    sheet.getRange(target.totalRow, formulaIndex + 1).setFormula("=SUM(" + col + target.dataStart + ":" + col + target.row + ")");
+  }
+}
+
+function columnToLetter_(column) {
+  let n = column, result = "";
+  while (n > 0) {
+    const remainder = (n - 1) % 26;
+    result = String.fromCharCode(65 + remainder) + result;
+    n = Math.floor((n - 1) / 26);
+  }
+  return result;
 }
 
 function writeMovement_(sheet, target, m) {
