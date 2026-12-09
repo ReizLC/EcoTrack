@@ -69,14 +69,14 @@ async function loadMovements() {
     tableBody.appendChild(loadingRow);
 
     const { data, error } = await supabase.from("movimentacoes")
-        .select("id,data_movimentacao,area,responsavel,peso_bruto,tara,peso_liquido,status_envio,erro_envio")
+        .select("id,data_movimentacao,area,material,responsavel,peso_bruto,tara,peso_liquido,status_envio,erro_envio")
         .order("data_movimentacao", { ascending: false })
         .order("created_at", { ascending: false }).limit(100);
 
     if (error) {
         tableBody.replaceChildren();
         const row = document.createElement("tr"), cell = document.createElement("td");
-        cell.colSpan = 8; cell.className = "empty-state error-text";
+        cell.colSpan = 9; cell.className = "empty-state error-text";
         cell.textContent = "Não foi possível carregar os registros: " + error.message;
         row.appendChild(cell); tableBody.appendChild(row); return;
     }
@@ -90,6 +90,7 @@ async function loadMovements() {
     for (const record of data) {
         const row = document.createElement("tr");
         addCell(row, formatDate(record.data_movimentacao));
+        addCell(row, record.material || "—");
         addCell(row, record.area);
         addCell(row, record.responsavel || "—");
         addCell(row, formatWeight(record.peso_bruto));
@@ -144,6 +145,7 @@ logoutButton.addEventListener("click", async () => { await supabase.auth.signOut
 form.addEventListener("submit", async (event) => {
     event.preventDefault(); showMessage(formMessage, "");
     const data = document.getElementById("data").value;
+    const material = document.getElementById("material").value;
     const area = document.getElementById("area").value;
     const responsavel = document.getElementById("responsavel").value.trim();
     const bruto = Number(document.getElementById("bruto").value);
@@ -151,13 +153,13 @@ form.addEventListener("submit", async (event) => {
     const empilhador = document.getElementById("empilhador").value.trim();
     const observacao = document.getElementById("observacao").value.trim();
 
-    if (!data || !area || !Number.isFinite(bruto) || !Number.isFinite(tara) || bruto <= 0 || tara < 0 || bruto < tara) {
+    if (!data || !["PET", "PEAD"].includes(material) || !area || !Number.isFinite(bruto) || !Number.isFinite(tara) || bruto <= 0 || tara < 0 || bruto < tara) {
         showMessage(formMessage, "Confira os campos. O peso bruto deve ser maior que zero e não pode ser menor que a tara.", "error");
         return;
     }
     submitButton.disabled = true; submitButton.textContent = "Salvando...";
     const { data: inserted, error } = await supabase.from("movimentacoes").insert({
-        data_movimentacao: data, area, material: "PET", responsavel: responsavel || null,
+        data_movimentacao: data, area, material, responsavel: responsavel || null,
         unidade: "kg", peso_bruto: bruto, tara, empilhador: empilhador || null,
         observacao: observacao || null
     }).select("id").single();
@@ -169,7 +171,7 @@ form.addEventListener("submit", async (event) => {
     form.reset(); document.getElementById("data").value = localDateValue();
     try {
         await syncMovement(inserted.id);
-        showMessage(formMessage, "Registro salvo e aguardando sincronização automática com a aba 27-PET (normalmente em até 1 minuto).", "success");
+        showMessage(formMessage, `Registro salvo e aguardando sincronização automática com a aba ${material === "PEAD" ? "26-PEAD" : "27-PET"} (normalmente em até 1 minuto).`, "success");
     } catch (queueError) {
         showMessage(formMessage, "Registro salvo no Supabase, mas não entrou na fila: " + queueError.message, "error");
     }
