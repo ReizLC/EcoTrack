@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
     if (action === "pull") {
       const { data, error } = await admin.from("movimentacoes")
         .select("id,data_movimentacao,area,material,responsavel,unidade,peso_liquido,empilhador,observacao,tentativas_envio")
-        .eq("material", "PET").in("status_envio", ["pendente", "erro"])
+        .in("material", ["PET", "PEAD"]).in("status_envio", ["pendente", "erro"])
         .not("peso_liquido", "is", null).order("created_at", { ascending: true }).limit(30);
       if (error) return json({ error: "queue_read_failed" }, 500);
       return json({ ok: true, movements: data || [] });
@@ -31,9 +31,9 @@ Deno.serve(async (req: Request) => {
       const row = Number(body.sheet_row);
       if (!Number.isInteger(row) || row < 1) return json({ error: "invalid_sheet_row" }, 400);
       const { data, error } = await admin.from("movimentacoes").update({
-        status_envio: "enviado", enviado_em: new Date().toISOString(), sheet_aba: "27-PET",
+        status_envio: "enviado", enviado_em: new Date().toISOString(), sheet_aba: String((data as { material?: string }).material || "").trim().toUpperCase() === "PEAD" ? "26-PEAD" : "27-PET",
         sheet_linha: row, erro_envio: null
-      }).eq("id", id).select("id").maybeSingle();
+      }).eq("id", id).select("id,material").maybeSingle();
       if (error || !data) return json({ error: "completion_update_failed" }, 500);
       return json({ ok: true, status: "enviado" });
     }
