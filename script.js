@@ -62,7 +62,7 @@ async function loadMovements() {
     tableBody.replaceChildren();
     const loadingRow = document.createElement("tr");
     const loadingCell = document.createElement("td");
-    loadingCell.colSpan = 8;
+    loadingCell.colSpan = 9;
     loadingCell.className = "empty-state";
     loadingCell.textContent = "Carregando registros...";
     loadingRow.appendChild(loadingCell);
@@ -83,7 +83,7 @@ async function loadMovements() {
     tableBody.replaceChildren();
     if (!data.length) {
         const row = document.createElement("tr"), cell = document.createElement("td");
-        cell.colSpan = 8; cell.className = "empty-state";
+        cell.colSpan = 9; cell.className = "empty-state";
         cell.textContent = "Nenhuma movimentação registrada ainda.";
         row.appendChild(cell); tableBody.appendChild(row); return;
     }
