@@ -27,7 +27,8 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (error) return response_({ error: "database_read_failed" }, 500);
   if (!movement) return response_({ error: "movement_not_found" }, 404);
   if (movement.status_envio === "enviado") return response_({ ok: true, duplicate: true });
-  if (String(movement.material).trim().toUpperCase() !== "PET") return response_({ error: "pilot_only_supports_PET" }, 422);
+  const material = String(movement.material || "").trim().toUpperCase();
+  if (!["PET", "PEAD"].includes(material)) return response_({ error: "unsupported_material" }, 422);
   if (movement.peso_liquido === null || movement.peso_liquido === undefined) return response_({ error: "movement_has_no_net_weight" }, 422);
 
   if (movement.status_envio === "erro") {
