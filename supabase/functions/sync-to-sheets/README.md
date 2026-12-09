@@ -1,18 +1,7 @@
 # Supabase Edge Function — sync-to-sheets
 
-A função recebe o UUID de uma movimentação, valida o JWT do usuário com Supabase Auth, confere uma allowlist de e-mails e lê o registro no Supabase usando o cliente administrativo somente depois da autorização. A primeira versão sincroniza exclusivamente o material PET para a aba 27-PET.
+Valida a sessão Supabase Auth e a allowlist `ECOTRACK_ALLOWED_EMAILS`, verifica se a movimentação existe, é PET e possui peso líquido. Não acessa o Google Sheets diretamente: garante que a movimentação permaneça na fila (status pendente) para o Apps Script buscar pelo acionador de minuto.
 
-## Secrets necessários no projeto Supabase
+A função usa o cliente administrativo somente após validar o usuário. O endpoint do Apps Script e o segredo de integração não são armazenados no frontend nem nesta função.
 
-- ECOTRACK_ALLOWED_EMAILS — lista de e-mails autorizados, separados por vírgula.
-- ECOTRACK_APPS_SCRIPT_URL — URL do Web App do Apps Script.
-- ECOTRACK_APPS_SCRIPT_SECRET — mesmo segredo configurado nas propriedades do Apps Script.
-
-A função usa as variáveis SUPABASE_URL e chaves provisionadas automaticamente pelo ambiente Supabase através de @supabase/server. Não inserir chaves secretas no frontend.
-
-## Chamada
-
-POST para /functions/v1/sync-to-sheets com o JWT do usuário e JSON:
-{"movement_id":"UUID"}
-
-A função só deve ser implantada depois de configurar os três secrets e criar o login/autorização do EcoTrack. verify_jwt deve permanecer habilitado.
+A confirmação da gravação é feita pela função irmã `apps-script-pull`, que autentica o token de integração e executa as operações `pull`, `complete` e `fail`.
