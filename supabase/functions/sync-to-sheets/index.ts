@@ -1,12 +1,24 @@
 import { withSupabase } from "npm:@supabase/server@^1";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://reizlc.github.io",
+const allowedOrigins = new Set([
+  "https://reizlc.github.io",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+]);
+
+const baseCorsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Content-Type": "application/json",
 };
+
+function corsHeadersFor(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const headers: Record<string, string> = { ...baseCorsHeaders };
+  if (allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
 
 const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (req.method !== "POST") return response_({ error: "method_not_allowed" }, 405);
@@ -22,6 +34,7 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     return response_({ error: "invalid_movement_id" }, 400);
   }
+
   const { data: movement, error } = await ctx.supabaseAdmin.from("movimentacoes")
     .select("id,material,peso_liquido,status_envio").eq("id", id).maybeSingle();
   if (error) return response_({ error: "database_read_failed" }, 500);
@@ -29,7 +42,9 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (movement.status_envio === "enviado") return response_({ ok: true, duplicate: true });
   const material = String(movement.material || "").trim().toUpperCase();
   if (!["PET", "PEAD"].includes(material)) return response_({ error: "unsupported_material" }, 422);
-  if (movement.peso_liquido === null || movement.peso_liquido === undefined) return response_({ error: "movement_has_no_net_weight" }, 422);
+  if (movement.peso_liquido === null || movement.peso_liquido === undefined) {
+    return response_({ error: "movement_has_no_net_weight" }, 422);
+  }
 
   if (movement.status_envio === "erro") {
     const { error: updateError } = await ctx.supabaseAdmin.from("movimentacoes")
@@ -40,12 +55,14 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
 });
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = corsHeadersFor(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const response = await userHandler(req);
   const headers = new Headers(response.headers);
   Object.entries(corsHeaders).forEach(([key, value]) => headers.set(key, value));
   return new Response(response.body, { status: response.status, headers });
 });
+
 function response_(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+  return new Response(JSON.stringify(body), { status, headers: baseCorsHeaders });
 }
