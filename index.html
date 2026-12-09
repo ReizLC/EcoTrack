@@ -16,7 +16,7 @@
     <main>
         <section class="welcome">
             <h1>Controle de Resíduos</h1>
-            <p>Registro digital de movimentações — piloto PET.</p>
+            <p>Registro digital de movimentações — piloto PET e PEAD.</p>
         </section>
 
         <section class="form-card auth-card" id="login-card">
@@ -46,7 +46,7 @@
 
             <section class="pilot-notice">
                 <strong>Piloto em validação</strong>
-                <span>Esta versão registra somente PET e sincroniza com a aba 27-PET da planilha de teste.</span>
+                <span>Esta versão registra PET e PEAD e sincroniza com as abas 27-PET e 26-PEAD da planilha de teste.</span>
             </section>
 
             <section class="form-card">
@@ -67,12 +67,16 @@
                                 <option>Impressão</option>
                                 <option>Recuperação</option>
                                 <option>Química Envase</option>
+                                <option>Química sujo</option>
+                                <option>Química limpo</option>
+                                <option>Recuperação Sujo</option>
+                                <option>ADC</option>
                                 <option>Lã de Aço</option>
                             </select>
                         </div>
                         <div>
                             <label for="material">Material</label>
-                            <input id="material" type="text" value="PET" readonly>
+                            <select id="material" required><option value="PET">PET</option><option value="PEAD">PEAD</option></select>
                         </div>
                         <div>
                             <label for="responsavel">Responsável <span class="optional">(opcional)</span></label>
@@ -113,6 +117,7 @@
                         <thead>
                             <tr>
                                 <th>Data</th>
+                                <th>Material</th>
                                 <th>Área</th>
                                 <th>Responsável</th>
                                 <th>Bruto (kg)</th>
@@ -123,7 +128,7 @@
                             </tr>
                         </thead>
                         <tbody id="registros">
-                            <tr><td colspan="8" class="empty-state">Carregando registros...</td></tr>
+                            <tr><td colspan="9" class="empty-state">Carregando registros...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -131,7 +136,7 @@
         </div>
     </main>
 
-    <footer>EcoTrack • Protótipo de validação • PET</footer>
+    <footer>EcoTrack • Protótipo de validação • PET e PEAD</footer>
     <script type="module" src="script.js"></script>
 </body>
 </html>
