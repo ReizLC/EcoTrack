@@ -16,63 +16,48 @@ const tableBody = document.getElementById("registros");
 const formMessage = document.getElementById("mensagem-formulario");
 const submitButton = document.getElementById("submit-button");
 const refreshButton = document.getElementById("refresh-button");
+let refreshTimer = null;
 
 function showMessage(element, message, type = "") {
     element.textContent = message;
     element.className = "form-message";
     if (type) element.classList.add(type);
 }
-
 function localDateValue() {
     const now = new Date();
     const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
     return local.toISOString().slice(0, 10);
 }
-
 function formatDate(value) {
     if (!value) return "—";
     const [year, month, day] = value.split("-");
     return `${day}/${month}/${year}`;
 }
-
 function formatWeight(value) {
-    return Number(value).toLocaleString("pt-BR", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    });
+    return Number(value).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
-
 function addCell(row, value) {
     const cell = document.createElement("td");
     cell.textContent = value ?? "—";
     row.appendChild(cell);
 }
-
 function statusLabel(record) {
     if (record.status_envio === "enviado") return "Enviado";
-    if (record.status_envio === "erro") return "Erro no envio";
-    return "Pendente";
+    if (record.status_envio === "erro") return "Erro na sincronização";
+    return "Na fila";
 }
-
 async function syncMovement(id) {
-    const { data, error } = await supabase.functions.invoke("sync-to-sheets", {
-        body: { movement_id: id }
-    });
-
+    const { data, error } = await supabase.functions.invoke("sync-to-sheets", { body: { movement_id: id } });
     if (error) {
-        let detail = error.message || "Falha ao chamar a integração.";
+        let detail = error.message || "Falha ao colocar na fila.";
         if (error.context && typeof error.context.json === "function") {
-            try {
-                const body = await error.context.json();
-                if (body.error) detail = body.error;
-            } catch {}
+            try { const body = await error.context.json(); if (body.error) detail = body.error; } catch {}
         }
         throw new Error(detail);
     }
-    if (!data?.ok) throw new Error(data?.error || "A planilha não confirmou o recebimento.");
+    if (!data?.ok) throw new Error(data?.error || "Não foi possível colocar na fila.");
     return data;
 }
-
 async function loadMovements() {
     tableBody.replaceChildren();
     const loadingRow = document.createElement("tr");
@@ -83,37 +68,25 @@ async function loadMovements() {
     loadingRow.appendChild(loadingCell);
     tableBody.appendChild(loadingRow);
 
-    const { data, error } = await supabase
-        .from("movimentacoes")
+    const { data, error } = await supabase.from("movimentacoes")
         .select("id,data_movimentacao,area,responsavel,peso_bruto,tara,peso_liquido,status_envio,erro_envio")
         .order("data_movimentacao", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(100);
+        .order("created_at", { ascending: false }).limit(100);
 
     if (error) {
         tableBody.replaceChildren();
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 8;
-        cell.className = "empty-state error-text";
+        const row = document.createElement("tr"), cell = document.createElement("td");
+        cell.colSpan = 8; cell.className = "empty-state error-text";
         cell.textContent = "Não foi possível carregar os registros: " + error.message;
-        row.appendChild(cell);
-        tableBody.appendChild(row);
-        return;
+        row.appendChild(cell); tableBody.appendChild(row); return;
     }
-
     tableBody.replaceChildren();
     if (!data.length) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 8;
-        cell.className = "empty-state";
+        const row = document.createElement("tr"), cell = document.createElement("td");
+        cell.colSpan = 8; cell.className = "empty-state";
         cell.textContent = "Nenhuma movimentação registrada ainda.";
-        row.appendChild(cell);
-        tableBody.appendChild(row);
-        return;
+        row.appendChild(cell); tableBody.appendChild(row); return;
     }
-
     for (const record of data) {
         const row = document.createElement("tr");
         addCell(row, formatDate(record.data_movimentacao));
@@ -128,63 +101,48 @@ async function loadMovements() {
             record.status_envio === "erro" ? "status-error" : "status-pending";
         if (record.erro_envio) statusCell.title = record.erro_envio;
         row.appendChild(statusCell);
-
         const actionCell = document.createElement("td");
         if (record.status_envio !== "enviado") {
             const retryButton = document.createElement("button");
-            retryButton.type = "button";
-            retryButton.className = "table-action";
-            retryButton.textContent = "Sincronizar";
+            retryButton.type = "button"; retryButton.className = "table-action";
+            retryButton.textContent = record.status_envio === "erro" ? "Tentar novamente" : "Na fila";
+            retryButton.disabled = record.status_envio !== "erro";
             retryButton.addEventListener("click", () => retrySync(record.id, retryButton));
             actionCell.appendChild(retryButton);
-        } else {
-            actionCell.textContent = "—";
-        }
+        } else actionCell.textContent = "—";
         row.appendChild(actionCell);
         tableBody.appendChild(row);
     }
 }
-
 async function retrySync(id, button) {
-    button.disabled = true;
-    button.textContent = "Enviando...";
+    button.disabled = true; button.textContent = "Enfileirando...";
     try {
         await syncMovement(id);
         await loadMovements();
-        showMessage(formMessage, "Movimentação sincronizada com a aba 27-PET.", "success");
+        showMessage(formMessage, "Movimentação recolocada na fila. A planilha será atualizada pelo acionador automático.", "success");
     } catch (error) {
         await loadMovements();
-        showMessage(formMessage, "Registro mantido no Supabase. Falha na sincronização: " + error.message, "error");
+        showMessage(formMessage, "Não foi possível enfileirar a movimentação: " + error.message, "error");
     }
 }
 
 loginForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    showMessage(loginMessage, "");
-    loginButton.disabled = true;
-    loginButton.textContent = "Entrando...";
-
+    event.preventDefault(); showMessage(loginMessage, "");
+    loginButton.disabled = true; loginButton.textContent = "Entrando...";
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("senha").value;
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-    loginButton.disabled = false;
-    loginButton.textContent = "Entrar";
+    loginButton.disabled = false; loginButton.textContent = "Entrar";
     if (error) {
         showMessage(loginMessage, "Não foi possível entrar. Confira o e-mail, a senha e a confirmação do usuário.", "error");
         return;
     }
     loginForm.reset();
 });
-
-logoutButton.addEventListener("click", async () => {
-    await supabase.auth.signOut();
-});
+logoutButton.addEventListener("click", async () => { await supabase.auth.signOut(); });
 
 form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    showMessage(formMessage, "");
-
+    event.preventDefault(); showMessage(formMessage, "");
     const data = document.getElementById("data").value;
     const area = document.getElementById("area").value;
     const responsavel = document.getElementById("responsavel").value.trim();
@@ -197,70 +155,48 @@ form.addEventListener("submit", async (event) => {
         showMessage(formMessage, "Confira os campos. O peso bruto deve ser maior que zero e não pode ser menor que a tara.", "error");
         return;
     }
-
-    submitButton.disabled = true;
-    submitButton.textContent = "Salvando...";
-
-    const { data: inserted, error } = await supabase
-        .from("movimentacoes")
-        .insert({
-            data_movimentacao: data,
-            area,
-            material: "PET",
-            responsavel: responsavel || null,
-            unidade: "kg",
-            peso_bruto: bruto,
-            tara,
-            empilhador: empilhador || null,
-            observacao: observacao || null
-        })
-        .select("id")
-        .single();
+    submitButton.disabled = true; submitButton.textContent = "Salvando...";
+    const { data: inserted, error } = await supabase.from("movimentacoes").insert({
+        data_movimentacao: data, area, material: "PET", responsavel: responsavel || null,
+        unidade: "kg", peso_bruto: bruto, tara, empilhador: empilhador || null,
+        observacao: observacao || null
+    }).select("id").single();
 
     if (error) {
         showMessage(formMessage, "Não foi possível salvar a movimentação: " + error.message, "error");
-        submitButton.disabled = false;
-        submitButton.textContent = "Registrar movimentação";
-        return;
+        submitButton.disabled = false; submitButton.textContent = "Registrar movimentação"; return;
     }
-
-    form.reset();
-    document.getElementById("data").value = localDateValue();
-    showMessage(formMessage, "Registro salvo. Enviando para a planilha...", "success");
-
+    form.reset(); document.getElementById("data").value = localDateValue();
     try {
-        const result = await syncMovement(inserted.id);
-        showMessage(formMessage, `Movimentação salva e enviada para a aba 27-PET, linha ${result.row}.`, "success");
-    } catch (syncError) {
-        showMessage(formMessage, "Movimentação salva no Supabase, mas ainda não chegou à planilha. Use Sincronizar na tabela para tentar novamente. Detalhe: " + syncError.message, "error");
+        await syncMovement(inserted.id);
+        showMessage(formMessage, "Registro salvo e aguardando sincronização automática com a aba 27-PET (normalmente em até 1 minuto).", "success");
+    } catch (queueError) {
+        showMessage(formMessage, "Registro salvo no Supabase, mas não entrou na fila: " + queueError.message, "error");
     }
-
     await loadMovements();
-    submitButton.disabled = false;
-    submitButton.textContent = "Registrar movimentação";
+    submitButton.disabled = false; submitButton.textContent = "Registrar movimentação";
 });
 
 refreshButton.addEventListener("click", loadMovements);
-
 async function applySession(session) {
     const signedIn = Boolean(session);
-    loginCard.hidden = signedIn;
-    appArea.hidden = !signedIn;
-
+    loginCard.hidden = signedIn; appArea.hidden = !signedIn;
     if (signedIn) {
         userLabel.textContent = session.user.email || "Usuário autenticado";
         document.getElementById("data").value = localDateValue();
         await loadMovements();
+        if (refreshTimer) clearInterval(refreshTimer);
+        refreshTimer = setInterval(() => {
+            if (!document.hidden) loadMovements();
+        }, 20000);
     } else {
-        userLabel.textContent = "";
-        tableBody.replaceChildren();
+        if (refreshTimer) clearInterval(refreshTimer);
+        refreshTimer = null;
+        userLabel.textContent = ""; tableBody.replaceChildren();
     }
 }
-
 supabase.auth.onAuthStateChange((_event, session) => {
-    // Defer async work so auth event processing is not blocked.
     queueMicrotask(() => applySession(session));
 });
-
 const { data: sessionData } = await supabase.auth.getSession();
 await applySession(sessionData.session);
