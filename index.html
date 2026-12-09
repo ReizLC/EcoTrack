@@ -96,7 +96,15 @@
                         </div>
                         <div>
                             <label for="observacao">Observação <span class="optional">(opcional)</span></label>
-                            <input type="text" id="observacao" maxlength="500">
+                            <select id="observacao">
+                                <option value="">Selecione</option>
+                                <option value="Insumo">Insumo</option>
+                                <option value="Caçamba">Caçamba</option>
+                                <option value="Lã">Lã</option>
+                                <option value="Pó">Pó</option>
+                                <option value="Arame">Arame</option>
+                                <option value="Chip">Chip</option>
+                            </select>
                         </div>
                     </div>
                     <p id="mensagem-formulario" class="form-message" role="status" aria-live="polite"></p>
