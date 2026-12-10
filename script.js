@@ -18,6 +18,14 @@ const submitButton = document.getElementById("submit-button");
 const refreshButton = document.getElementById("refresh-button");
 let refreshTimer = null;
 
+// Enter na Tara deve avançar para Empilhador, não enviar o formulário.
+document.getElementById("tara").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("empilhador").focus();
+    }
+});
+
 function showMessage(element, message, type = "") {
     element.textContent = message;
     element.className = "form-message";
