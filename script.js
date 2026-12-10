@@ -49,7 +49,7 @@ function addCell(row, value) {
     cell.textContent = value ?? "—";
     row.appendChild(cell);
 }
-function statusLabel(record) {
+function materialSheetName(material) {\n    return ({ "PET": "27-PET", "PEAD": "26-PEAD", "PEBD limpo": "25-PEBD limpo", "PEBD sujo": "24-PEBD sujo", "Lã de aço": "30-Lã de aço", "Sucatas plásticas": "28-Sucata plástica (Varrição)", "Papelão": "31-Papelão" })[material] || "aba correspondente";\n}\nfunction statusLabel(record) {
     if (record.status_envio === "enviado") return "Enviado";
     if (record.status_envio === "erro") return "Erro na sincronização";
     return "Na fila";
@@ -161,7 +161,8 @@ form.addEventListener("submit", async (event) => {
     const empilhador = document.getElementById("empilhador").value.trim();
     const observacao = document.getElementById("observacao").value.trim();
 
-    if (!data || !["PET", "PEAD"].includes(material) || !area || !Number.isFinite(bruto) || !Number.isFinite(tara) || bruto <= 0 || tara < 0 || bruto < tara) {
+    const supportedMaterials = ["PET", "PEAD", "PEBD limpo", "PEBD sujo", "Lã de aço", "Sucatas plásticas", "Papelão"];
+    if (!data || !supportedMaterials.includes(material) || !area || !Number.isFinite(bruto) || !Number.isFinite(tara) || bruto <= 0 || tara < 0 || bruto < tara) {
         showMessage(formMessage, "Confira os campos. O peso bruto deve ser maior que zero e não pode ser menor que a tara.", "error");
         return;
     }
@@ -182,7 +183,7 @@ form.addEventListener("submit", async (event) => {
     document.getElementById("area").value = area;
     try {
         await syncMovement(inserted.id);
-        showMessage(formMessage, `Registro salvo e aguardando sincronização automática com a aba ${material === "PEAD" ? "26-PEAD" : "27-PET"} (normalmente em até 1 minuto).`, "success");
+        showMessage(formMessage, `Registro salvo e aguardando sincronização automática com a aba ${materialSheetName(material)} (normalmente em até 1 minuto).`, "success");
     } catch (queueError) {
         showMessage(formMessage, "Registro salvo no Supabase, mas não entrou na fila: " + queueError.message, "error");
     }
