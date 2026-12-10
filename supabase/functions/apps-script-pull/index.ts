@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
     if (action === "pull") {
       const { data, error } = await admin.from("movimentacoes")
         .select("id,data_movimentacao,area,material,responsavel,unidade,peso_liquido,empilhador,observacao,tentativas_envio")
-        .in("material", ["PET", "PEAD"]).in("status_envio", ["pendente", "erro"])
+        .in("material", ["PET", "PEAD", "PEBD limpo", "PEBD sujo", "Lã de aço", "Sucatas plásticas", "Papelão"]).in("status_envio", ["pendente", "erro"])
         .not("peso_liquido", "is", null).order("created_at", { ascending: true }).limit(30);
       if (error) return json({ error: "queue_read_failed" }, 500);
       return json({ ok: true, movements: data || [] });
@@ -34,7 +34,11 @@ Deno.serve(async (req: Request) => {
         .select("material").eq("id", id).maybeSingle();
       if (movementError || !movement) return json({ error: "movement_not_found" }, 404);
       const material = String(movement.material || "").trim().toUpperCase();
-      const targetSheet = material === "PEAD" ? "26-PEAD" : material === "PET" ? "27-PET" : "";
+      const targetSheet = ({
+        "PET": "27-PET", "PEAD": "26-PEAD", "PEBD LIMPO": "25-PEBD limpo",
+        "PEBD SUJO": "24-PEBD sujo", "LÃ DE AÇO": "30-Lã de aço",
+        "SUCATAS PLÁSTICAS": "28-Sucata plástica (Varrição)", "PAPELÃO": "31-Papelão"
+      } as Record<string, string>)[material] || "";
       if (!targetSheet) return json({ error: "unsupported_material" }, 422);
       const { data, error } = await admin.from("movimentacoes").update({
         status_envio: "enviado", enviado_em: new Date().toISOString(), sheet_aba: targetSheet,
