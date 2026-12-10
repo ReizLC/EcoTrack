@@ -41,7 +41,7 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (!movement) return response_({ error: "movement_not_found" }, 404);
   if (movement.status_envio === "enviado") return response_({ ok: true, duplicate: true });
   const material = String(movement.material || "").trim().toUpperCase();
-  if (!["PET", "PEAD"].includes(material)) return response_({ error: "unsupported_material" }, 422);
+  if (!["PET", "PEAD", "PEBD LIMPO", "PEBD SUJO", "LÃ DE AÇO", "SUCATAS PLÁSTICAS", "PAPELÃO"].includes(material)) return response_({ error: "unsupported_material" }, 422);
   if (movement.peso_liquido === null || movement.peso_liquido === undefined) {
     return response_({ error: "movement_has_no_net_weight" }, 422);
   }
