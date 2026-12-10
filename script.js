@@ -49,7 +49,10 @@ function addCell(row, value) {
     cell.textContent = value ?? "—";
     row.appendChild(cell);
 }
-function materialSheetName(material) {\n    return ({ "PET": "27-PET", "PEAD": "26-PEAD", "PEBD limpo": "25-PEBD limpo", "PEBD sujo": "24-PEBD sujo", "Lã de aço": "30-Lã de aço", "Sucatas plásticas": "28-Sucata plástica (Varrição)", "Papelão": "31-Papelão" })[material] || "aba correspondente";\n}\nfunction statusLabel(record) {
+function materialSheetName(material) {
+    return ({ "PET": "27-PET", "PEAD": "26-PEAD", "PEBD limpo": "25-PEBD limpo", "PEBD sujo": "24-PEBD sujo", "Lã de aço": "30-Lã de aço", "Sucatas plásticas": "28-Sucata plástica (Varrição)", "Papelão": "31-Papelão" })[material] || "aba correspondente";
+}
+function statusLabel(record) {
     if (record.status_envio === "enviado") return "Enviado";
     if (record.status_envio === "erro") return "Erro na sincronização";
     return "Na fila";
