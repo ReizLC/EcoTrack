@@ -176,7 +176,10 @@ form.addEventListener("submit", async (event) => {
         showMessage(formMessage, "Não foi possível salvar a movimentação: " + error.message, "error");
         submitButton.disabled = false; submitButton.textContent = "Registrar movimentação"; return;
     }
-    form.reset(); document.getElementById("data").value = localDateValue();
+    // Mantém data e área para facilitar lançamentos consecutivos do mesmo lote.
+    form.reset();
+    document.getElementById("data").value = data;
+    document.getElementById("area").value = area;
     try {
         await syncMovement(inserted.id);
         showMessage(formMessage, `Registro salvo e aguardando sincronização automática com a aba ${material === "PEAD" ? "26-PEAD" : "27-PET"} (normalmente em até 1 minuto).`, "success");
