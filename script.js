@@ -20,6 +20,7 @@ const materialSelect = document.getElementById("material");
 const empilhadorSelect = document.getElementById("empilhador");
 const MATERIAL_STORAGE_KEY = "ecotrack_material_selecionado";
 const EMPILHADOR_STORAGE_KEY = "ecotrack_empilhador_selecionado";
+const OBSERVACAO_STORAGE_KEY = "ecotrack_observacao_selecionada";
 let refreshTimer = null;
 
 // Recupera as últimas escolhas para facilitar lançamentos consecutivos.
@@ -32,6 +33,8 @@ try {
     if (savedEmpilhador && [...empilhadorSelect.options].some(option => option.value === savedEmpilhador)) {
         empilhadorSelect.value = savedEmpilhador;
     }
+    const savedObservacao = localStorage.getItem(OBSERVACAO_STORAGE_KEY);
+    if (savedObservacao !== null) document.getElementById("observacao").value = savedObservacao;
 } catch (error) {
     console.warn("[EcoTrack] Não foi possível recuperar as preferências do formulário.", error);
 }
@@ -41,6 +44,9 @@ materialSelect.addEventListener("change", () => {
 });
 empilhadorSelect.addEventListener("change", () => {
     try { localStorage.setItem(EMPILHADOR_STORAGE_KEY, empilhadorSelect.value); } catch {}
+});
+document.getElementById("observacao").addEventListener("input", (event) => {
+    try { localStorage.setItem(OBSERVACAO_STORAGE_KEY, event.target.value); } catch {}
 });
 
 // Enter na Tara deve avançar para Empilhador, não enviar o formulário.
@@ -210,6 +216,7 @@ form.addEventListener("submit", async (event) => {
     document.getElementById("area").value = area;
     materialSelect.value = material;
     empilhadorSelect.value = empilhador;
+    document.getElementById("observacao").value = observacao;
     try {
         localStorage.setItem(MATERIAL_STORAGE_KEY, material);
         if (empilhador) localStorage.setItem(EMPILHADOR_STORAGE_KEY, empilhador);
