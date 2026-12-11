@@ -45,7 +45,7 @@ materialSelect.addEventListener("change", () => {
 empilhadorSelect.addEventListener("change", () => {
     try { localStorage.setItem(EMPILHADOR_STORAGE_KEY, empilhadorSelect.value); } catch {}
 });
-document.getElementById("observacao").addEventListener("input", (event) => {
+document.getElementById("observacao").addEventListener("change", (event) => {
     try { localStorage.setItem(OBSERVACAO_STORAGE_KEY, event.target.value); } catch {}
 });
 
