@@ -16,7 +16,32 @@ const tableBody = document.getElementById("registros");
 const formMessage = document.getElementById("mensagem-formulario");
 const submitButton = document.getElementById("submit-button");
 const refreshButton = document.getElementById("refresh-button");
+const materialSelect = document.getElementById("material");
+const empilhadorSelect = document.getElementById("empilhador");
+const MATERIAL_STORAGE_KEY = "ecotrack_material_selecionado";
+const EMPILHADOR_STORAGE_KEY = "ecotrack_empilhador_selecionado";
 let refreshTimer = null;
+
+// Recupera as últimas escolhas para facilitar lançamentos consecutivos.
+try {
+    const savedMaterial = localStorage.getItem(MATERIAL_STORAGE_KEY);
+    if (savedMaterial && [...materialSelect.options].some(option => option.value === savedMaterial)) {
+        materialSelect.value = savedMaterial;
+    }
+    const savedEmpilhador = localStorage.getItem(EMPILHADOR_STORAGE_KEY);
+    if (savedEmpilhador && [...empilhadorSelect.options].some(option => option.value === savedEmpilhador)) {
+        empilhadorSelect.value = savedEmpilhador;
+    }
+} catch (error) {
+    console.warn("[EcoTrack] Não foi possível recuperar as preferências do formulário.", error);
+}
+
+materialSelect.addEventListener("change", () => {
+    try { localStorage.setItem(MATERIAL_STORAGE_KEY, materialSelect.value); } catch {}
+});
+empilhadorSelect.addEventListener("change", () => {
+    try { localStorage.setItem(EMPILHADOR_STORAGE_KEY, empilhadorSelect.value); } catch {}
+});
 
 // Enter na Tara deve avançar para Empilhador, não enviar o formulário.
 document.getElementById("tara").addEventListener("keydown", (event) => {
@@ -161,7 +186,7 @@ form.addEventListener("submit", async (event) => {
     const responsavel = document.getElementById("responsavel").value.trim();
     const bruto = Number(document.getElementById("bruto").value);
     const tara = Number(document.getElementById("tara").value);
-    const empilhador = document.getElementById("empilhador").value.trim();
+    const empilhador = empilhadorSelect.value;
     const observacao = document.getElementById("observacao").value.trim();
 
     const supportedMaterials = ["PET", "PEAD", "PEBD limpo", "PEBD sujo", "Lã de aço", "Sucatas plásticas", "Papelão"];
@@ -180,10 +205,19 @@ form.addEventListener("submit", async (event) => {
         showMessage(formMessage, "Não foi possível salvar a movimentação: " + error.message, "error");
         submitButton.disabled = false; submitButton.textContent = "Registrar movimentação"; return;
     }
-    // Mantém data e área para facilitar lançamentos consecutivos do mesmo lote.
+    // Mantém data, área, material e empilhador para agilizar lançamentos consecutivos.
     form.reset();
     document.getElementById("data").value = data;
     document.getElementById("area").value = area;
+    materialSelect.value = material;
+    empilhadorSelect.value = empilhador;
+    try {
+        localStorage.setItem(MATERIAL_STORAGE_KEY, material);
+        if (empilhador) localStorage.setItem(EMPILHADOR_STORAGE_KEY, empilhador);
+        else localStorage.removeItem(EMPILHADOR_STORAGE_KEY);
+    } catch (error) {
+        console.warn("[EcoTrack] Não foi possível salvar as preferências do formulário.", error);
+    }
     try {
         await syncMovement(inserted.id);
         showMessage(formMessage, `Registro salvo e aguardando sincronização automática com a aba ${materialSheetName(material)} (normalmente em até 1 minuto).`, "success");
