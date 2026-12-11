@@ -106,7 +106,6 @@ async function loadMovements() {
 
     const { data, error } = await supabase.from("movimentacoes")
         .select("id,data_movimentacao,area,material,responsavel,peso_bruto,tara,peso_liquido,status_envio,erro_envio")
-        .order("data_movimentacao", { ascending: false })
         .order("created_at", { ascending: false }).limit(100);
 
     if (error) {
