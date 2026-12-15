@@ -39,7 +39,7 @@ jobs:
       - name: Assemble published site and isolated preview
         run: |
           mkdir -p site/preview
-          cp preview-source/index.html preview-source/script.js preview-source/style.css preview-source/favicon.svg site/preview/
+          cp preview-source/index.html preview-source/script.js preview-source/style.css preview-source/favicon.svg preview-source/logo.svg site/preview/
           touch site/.nojekyll
           touch site/preview/.nojekyll
 
