@@ -1,5 +1,7 @@
 name: Deploy EcoTrack with safe preview
 
+# Pages source is configured to GitHub Actions; this workflow publishes main at / and the feature branch at /preview/.
+
 on:
   push:
     branches:
