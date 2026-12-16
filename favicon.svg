@@ -1,10 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#fff"/>
-  <ellipse cx="32" cy="32" rx="30" ry="19" fill="#087b36"/>
-  <ellipse cx="32" cy="32" rx="27.4" ry="16.5" fill="none" stroke="#fff" stroke-width="1.8"/>
-  <g fill="#fff" text-anchor="middle" font-family="Georgia, 'Rockwell Extra Bold', serif" font-weight="900">
-    <text x="29" y="30" font-size="14.5" letter-spacing="-1">ECO</text>
-    <text x="32" y="43.5" font-size="12.5" letter-spacing="-0.8">TRACK</text>
-  </g>
-  <path d="M44.7 21.8c4.2-5.2 8.8-4.8 9.8-4.7-.8 5.3-4.1 8.8-9.8 9.2 1.4-2.4 3.3-4.2 5.4-5.8-2.2.8-4 1.7-5.4 3.1z" fill="#fff"/>
+  <rect width="64" height="64" rx="14" fill="#008037"/>
+  <path d="M50 12c1 14-4 26-15 33-6 4-13 6-21 6 0-8 2-15 6-21 7-11 19-16 30-18z" fill="#fff"/>
+  <path d="M18 48c6-11 14-19 26-27-9 9-16 17-21 26z" fill="#008037"/>
 </svg>
