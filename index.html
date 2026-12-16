@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261216-folha">
     <meta name="theme-color" content="#173f2c">
     <title>EcoTrack | Controle de Resíduos</title>
-    <link rel="stylesheet" href="style.css?v=20261216-logo2">
+    <link rel="stylesheet" href="style.css?v=20261216-layout">
 </head>
 <body>
     <header>
@@ -16,9 +16,11 @@
 
     <main>
         <section class="welcome">
-            <h1>Controle de Resíduos</h1>
+            <p class="eyebrow">EcoTrack — Movimentação · Pesagem · Sincronização</p>
+            <h1>Controle de <em>Resíduos</em></h1>
             <p>Registro digital de movimentações de resíduos.</p>
         </section>
+        <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>PET · PEAD · PEBD limpo · PEBD sujo · Lã de aço · Sucatas plásticas · Papelão ·&nbsp;</span><span>PET · PEAD · PEBD limpo · PEBD sujo · Lã de aço · Sucatas plásticas · Papelão ·&nbsp;</span></div></div>
 
         <section class="form-card auth-card" id="login-card">
             <h2>Acessar o EcoTrack</h2>
@@ -51,6 +53,7 @@
             </section>
 
             <section class="form-card">
+                <p class="eyebrow">01 — Registrar</p>
                 <h2>Nova movimentação</h2>
                 <form id="formulario">
                     <div class="form-grid">
@@ -116,6 +119,7 @@
             <section class="table-card">
                 <div class="table-heading">
                     <div>
+                        <p class="eyebrow">02 — Histórico</p>
                         <h2>Movimentações registradas</h2>
                         <p class="section-help">Registros vinculados à sua conta.</p>
                     </div>
