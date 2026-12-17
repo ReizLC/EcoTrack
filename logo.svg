@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180" role="img" aria-label="EcoTrack">
   <defs>
-    <path id="arco-eco" d="M38 104 A122 72 0 0 1 262 104"/>
-    <path id="arco-track" d="M52 96 A108 62 0 0 0 248 96"/>
+    <path id="arco-eco" d="M52 112 A104 62 0 0 1 248 112"/>
+    <path id="arco-track" d="M58 92 A98 56 0 0 0 242 92"/>
   </defs>
   <ellipse cx="150" cy="90" rx="144" ry="84" fill="#008037"/>
   <ellipse cx="150" cy="90" rx="134" ry="74" fill="none" stroke="#fff" stroke-width="5"/>
   <g fill="#fff" font-family="Georgia, 'Rockwell Extra Bold', 'Times New Roman', serif" font-weight="900">
-    <text font-size="62" letter-spacing="2"><textPath href="#arco-eco" startOffset="46%" text-anchor="middle">ECO</textPath></text>
-    <text font-size="54" letter-spacing="1"><textPath href="#arco-track" startOffset="50%" text-anchor="middle">TRACK</textPath></text>
+    <text font-size="56" letter-spacing="2"><textPath href="#arco-eco" startOffset="44%" text-anchor="middle">ECO</textPath></text>
+    <text font-size="50" letter-spacing="1"><textPath href="#arco-track" startOffset="50%" text-anchor="middle">TRACK</textPath></text>
   </g>
-  <path d="M214 62c8-16 24-23 34-24 0 17-9 31-27 37 4-10 11-18 20-24-9 1-18 4-25 9z" fill="#fff"/>
+  <path d="M208 66c7-14 21-20 30-21 0 15-8 27-24 32 4-9 10-16 18-21-8 1-16 4-22 8z" fill="#fff"/>
 </svg>
