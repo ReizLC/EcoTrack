@@ -6,7 +6,7 @@
   <ellipse cx="150" cy="90" rx="144" ry="84" fill="#008037"/>
   <ellipse cx="150" cy="90" rx="134" ry="74" fill="none" stroke="#fff" stroke-width="5"/>
   <g fill="#fff" font-family="Georgia, 'Rockwell Extra Bold', 'Times New Roman', serif" font-weight="900">
-    <text font-size="56" letter-spacing="2"><textPath href="#arco-eco" startOffset="44%" text-anchor="middle">ECO</textPath></text>
+    <text font-size="56" letter-spacing="2"><textPath href="#arco-eco" startOffset="50%" text-anchor="middle">ECO</textPath></text>
     <text font-size="50" letter-spacing="1"><textPath href="#arco-track" startOffset="50%" text-anchor="middle">TRACK</textPath></text>
   </g>
   <path d="M208 66c7-14 21-20 30-21 0 15-8 27-24 32 4-9 10-16 18-21-8 1-16 4-22 8z" fill="#fff"/>
