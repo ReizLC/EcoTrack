@@ -111,7 +111,7 @@ async function loadMovements() {
     tableBody.appendChild(loadingRow);
 
     const { data, error } = await supabase.from("movimentacoes")
-        .select("id,data_movimentacao,area,material,responsavel,peso_bruto,tara,peso_liquido,status_envio,erro_envio")
+        .select("id,data_movimentacao,area,material,empilhador,peso_bruto,tara,peso_liquido,status_envio,erro_envio")
         .order("created_at", { ascending: false }).limit(100);
 
     if (error) {
@@ -133,7 +133,7 @@ async function loadMovements() {
         addCell(row, formatDate(record.data_movimentacao));
         addCell(row, record.material || "—");
         addCell(row, record.area);
-        addCell(row, record.responsavel || "—");
+        addCell(row, record.empilhador || "—");
         addCell(row, formatWeight(record.peso_bruto));
         addCell(row, formatWeight(record.tara));
         addCell(row, formatWeight(record.peso_liquido));
