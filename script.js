@@ -305,7 +305,11 @@ documentoLer.addEventListener("click", async () => {
         const { data, error } = await supabase.functions.invoke("read-document", {
             body: { mime_type: arquivo.type, data_base64: base64 },
         });
-        if (error) throw error;
+        if (error) {
+            let detalhe = error.message;
+            try { const corpo = await error.context.json(); detalhe = corpo.error + (corpo.detail ? ": " + corpo.detail : ""); } catch {}
+            throw new Error(detalhe);
+        }
         const registros = data?.registros || [];
         documentoRegistros.replaceChildren();
         for (const registro of registros) {
@@ -373,7 +377,11 @@ documentoConfirmar.addEventListener("click", async () => {
     documentoConfirmar.disabled = true; documentoConfirmar.textContent = "Registrando...";
     try {
         const { data: inseridos, error } = await supabase.from("movimentacoes").insert(registros).select("id");
-        if (error) throw error;
+        if (error) {
+            let detalhe = error.message;
+            try { const corpo = await error.context.json(); detalhe = corpo.error + (corpo.detail ? ": " + corpo.detail : ""); } catch {}
+            throw new Error(detalhe);
+        }
         for (const inserido of inseridos) {
             try { await syncMovement(inserido.id); } catch {}
         }
