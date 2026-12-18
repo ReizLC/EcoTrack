@@ -183,6 +183,24 @@ loginForm.addEventListener("submit", async (event) => {
 });
 logoutButton.addEventListener("click", async () => { await supabase.auth.signOut(); });
 
+
+// Enter no peso bruto vai para a tara; Enter na tara registra a movimentação.
+const brutoInput = document.getElementById("bruto");
+const taraInput = document.getElementById("tara");
+brutoInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        taraInput.focus();
+        taraInput.select();
+    }
+});
+taraInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        form.requestSubmit();
+    }
+});
+
 form.addEventListener("submit", async (event) => {
     event.preventDefault(); showMessage(formMessage, "");
     const data = document.getElementById("data").value;
