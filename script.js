@@ -307,7 +307,7 @@ documentoLer.addEventListener("click", async () => {
         });
         if (error) {
             let detalhe = error.message;
-            try { const corpo = await error.context.json(); detalhe = corpo.error + (corpo.detail ? ": " + corpo.detail : ""); } catch {}
+            try { const corpo = await error.context.json(); detalhe = JSON.stringify(corpo); } catch {}
             throw new Error(detalhe);
         }
         const registros = data?.registros || [];
@@ -379,7 +379,7 @@ documentoConfirmar.addEventListener("click", async () => {
         const { data: inseridos, error } = await supabase.from("movimentacoes").insert(registros).select("id");
         if (error) {
             let detalhe = error.message;
-            try { const corpo = await error.context.json(); detalhe = corpo.error + (corpo.detail ? ": " + corpo.detail : ""); } catch {}
+            try { const corpo = await error.context.json(); detalhe = JSON.stringify(corpo); } catch {}
             throw new Error(detalhe);
         }
         for (const inserido of inseridos) {
