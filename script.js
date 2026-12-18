@@ -189,7 +189,7 @@ brutoInput.addEventListener("keydown", (event) => {
 taraInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
         event.preventDefault();
-        form.requestSubmit();
+        if (!submitButton.disabled) form.requestSubmit();
     }
 });
 
