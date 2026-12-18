@@ -281,6 +281,26 @@ function celulaSelect(opcoes, valor) {
     td.appendChild(select);
     return td;
 }
+function atualizarResumoDocumento() {
+    const porData = {};
+    for (const row of documentoRegistros.rows) {
+        const data = row.children[0].firstChild.value || "sem data";
+        const bruto = Number(row.children[3].firstChild.value);
+        const tara = Number(row.children[4].firstChild.value);
+        porData[data] = porData[data] || { n: 0, kg: 0 };
+        porData[data].n += 1;
+        if (Number.isFinite(bruto) && Number.isFinite(tara)) porData[data].kg += bruto - tara;
+    }
+    let resumo = document.getElementById("documento-resumo");
+    if (!resumo) {
+        resumo = document.createElement("p");
+        resumo.id = "documento-resumo";
+        documentoConferencia.prepend(resumo);
+    }
+    resumo.textContent = Object.entries(porData).sort()
+        .map(([data, v]) => `${data.split("-").reverse().join("/")}: ${v.n} registro(s), ${v.kg.toLocaleString("pt-BR")} kg`)
+        .join(" · ");
+}
 function atualizarLiquido(row) {
     const bruto = Number(row.children[3].firstChild.value);
     const tara = Number(row.children[4].firstChild.value);
@@ -289,7 +309,10 @@ function atualizarLiquido(row) {
         : calculado.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
     const escrito = Number(row.children[6].textContent.replace(",", "."));
     row.classList.toggle("documento-duvidoso",
-        calculado === null || (Number.isFinite(escrito) && Math.abs(calculado - escrito) > 0.01));
+        row.dataset.duvidoso === "1" || calculado === null ||
+        row.children[3].firstChild.value === "" || row.children[4].firstChild.value === "" ||
+        (Number.isFinite(escrito) && Math.abs(calculado - escrito) > 0.01));
+    atualizarResumoDocumento();
 }
 documentoLer.addEventListener("click", async () => {
     const arquivo = documentoArquivo.files?.[0];
@@ -314,7 +337,7 @@ documentoLer.addEventListener("click", async () => {
         documentoRegistros.replaceChildren();
         for (const registro of registros) {
             const row = document.createElement("tr");
-            if (registro.duvidoso) row.className = "documento-duvidoso";
+            row.dataset.duvidoso = registro.duvidoso ? "1" : "";
             row.append(
                 celulaInput(registro.data, "date"),
                 celulaSelect(AREAS_DOCUMENTO, registro.area),
@@ -367,6 +390,9 @@ documentoConfirmar.addEventListener("click", async () => {
         showMessage(documentoMensagem, "Confira as linhas: data, área e material obrigatórios, tara preenchida e peso bruto maior que a tara.", "error");
         return;
     }
+    const chavesLote = registros.map((r) => [r.data_movimentacao, r.area, r.material, r.peso_bruto, r.tara].join("|"));
+    const repetidas = chavesLote.length - new Set(chavesLote).size;
+    if (repetidas && !confirm(`Há ${repetidas} linha(s) repetida(s) dentro do próprio lote. Lançar mesmo assim?`)) return;
     const datas = [...new Set(registros.map((r) => r.data_movimentacao))];
     const { data: existentes } = await supabase.from("movimentacoes")
         .select("data_movimentacao,area,material,peso_bruto,tara").in("data_movimentacao", datas);

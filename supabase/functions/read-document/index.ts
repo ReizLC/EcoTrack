@@ -23,7 +23,9 @@ function response_(body: Record<string, unknown>, status = 200) {
 
 const PROMPT = `Você lê o documento "Controle de Coleta de Resíduos" da Bombril, manuscrito.
 Extraia SOMENTE registros destes materiais: PET, PEAD, PEBD limpo, PEBD sujo, Lã de aço, Sucatas plásticas, Papelão.
-Ignore paletes, tambores, bombonas, baldes e qualquer unidade sem pesagem.
+Ignore paletes, tambores, bombonas, baldes, arame/chip, pó de aço, caçamba borra e qualquer unidade sem pesagem, mesmo que o número caia sob a coluna de um material válido.
+Percorra página por página, bloco por bloco, linha por linha, na ordem do documento. Cada linha manuscrita de material válido gera exatamente 1 registro; não junte linhas de valores iguais nem divida uma linha em dois.
+Nas Sucatas plásticas da Embalagem o empilhador anota só o peso líquido, um número único sem tara e sem bruto: retorne peso_bruto igual a esse número, tara 0, peso_liquido_escrito igual a esse número e duvidoso false. Nunca descarte essa linha.
 Áreas válidas, exatamente assim: Química Envase, Recuperação, Embalagem, Impressão, DPA, ADC, Lã de Aço.
 Papelão sucata e Papelão insumo viram material "Papelão" com observacao "Sucata" ou "Insumo".
 Para cada pesagem retorne: data (AAAA-MM-DD; se o ano não estiver no documento use o ano atual), area, material, peso_bruto, tara, peso_liquido_escrito (o líquido manuscrito, ou null), observacao (ou null), duvidoso (true se algum número estiver ilegível ou ambíguo).
