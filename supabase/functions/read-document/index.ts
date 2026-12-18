@@ -1,0 +1,86 @@
+import { withSupabase } from "npm:@supabase/server@^1";
+
+const allowedOrigins = new Set([
+  "https://reizlc.github.io",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+]);
+const baseCorsHeaders = {
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
+  "Content-Type": "application/json",
+};
+function corsHeadersFor(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const headers: Record<string, string> = { ...baseCorsHeaders };
+  if (allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+function response_(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: baseCorsHeaders });
+}
+
+const PROMPT = `Você lê o documento "Controle de Coleta de Resíduos" da Bombril, manuscrito.
+Extraia SOMENTE registros destes materiais: PET, PEAD, PEBD limpo, PEBD sujo, Lã de aço, Sucatas plásticas, Papelão.
+Ignore paletes, tambores, bombonas, baldes e qualquer unidade sem pesagem.
+Áreas válidas, exatamente assim: Química Envase, Recuperação, Embalagem, Impressão, DPA, ADC, Lã de Aço.
+Papelão sucata e Papelão insumo viram material "Papelão" com observacao "Sucata" ou "Insumo".
+Para cada pesagem retorne: data (AAAA-MM-DD; se o ano não estiver no documento use o ano atual), area, material, peso_bruto, tara, peso_liquido_escrito (o líquido manuscrito, ou null), observacao (ou null), duvidoso (true se algum número estiver ilegível ou ambíguo).
+Não invente número ilegível: use null e duvidoso true.
+Responda somente JSON no formato {"registros":[...]}.`;
+
+const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
+  if (req.method !== "POST") return response_({ error: "method_not_allowed" }, 405);
+  const allowed = (Deno.env.get("ECOTRACK_ALLOWED_EMAILS") || "")
+    .split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
+  if (!allowed.length) return response_({ error: "allowed_email_list_not_configured" }, 503);
+  const email = String(ctx.userClaims?.email || "").toLowerCase();
+  if (!email || !allowed.includes(email)) return response_({ error: "forbidden" }, 403);
+
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!apiKey) return response_({ error: "gemini_key_not_configured" }, 503);
+
+  let body: { mime_type?: string; data_base64?: string };
+  try { body = await req.json(); } catch { return response_({ error: "invalid_json" }, 400); }
+  const mime = String(body.mime_type || "");
+  const data = String(body.data_base64 || "");
+  if (!["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(mime) || !data) {
+    return response_({ error: "invalid_file" }, 400);
+  }
+  if (data.length > 14_000_000) return response_({ error: "file_too_large" }, 413);
+
+  const model = Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
+  const geminiRes = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [
+          { text: PROMPT },
+          { inline_data: { mime_type: mime, data } },
+        ] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0 },
+      }),
+    },
+  );
+  if (!geminiRes.ok) {
+    const detail = await geminiRes.text();
+    return response_({ error: "gemini_failed", status: geminiRes.status, detail: detail.slice(0, 300) }, 502);
+  }
+  const payload = await geminiRes.json();
+  const text = payload?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
+  let parsed: { registros?: unknown[] };
+  try { parsed = JSON.parse(text); } catch { return response_({ error: "gemini_invalid_json" }, 502); }
+  return response_({ ok: true, registros: Array.isArray(parsed.registros) ? parsed.registros : [] });
+});
+
+Deno.serve(async (req: Request) => {
+  const corsHeaders = corsHeadersFor(req);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const response = await userHandler(req);
+  const headers = new Headers(response.headers);
+  Object.entries(corsHeaders).forEach(([key, value]) => headers.set(key, value));
+  return new Response(response.body, { status: response.status, headers });
+});

@@ -246,6 +246,129 @@ form.addEventListener("submit", async (event) => {
     brutoInput.select();
 });
 
+
+// --- Leitura de documento físico (Controle de Coleta) ---
+const documentoArquivo = document.getElementById("documento-arquivo");
+const documentoLer = document.getElementById("documento-ler");
+const documentoMensagem = document.getElementById("mensagem-documento");
+const documentoConferencia = document.getElementById("documento-conferencia");
+const documentoRegistros = document.getElementById("documento-registros");
+const documentoConfirmar = document.getElementById("documento-confirmar");
+const AREAS_DOCUMENTO = ["Química Envase", "Recuperação", "Embalagem", "Impressão", "DPA", "ADC", "Lã de Aço"];
+const MATERIAIS_DOCUMENTO = ["PET", "PEAD", "PEBD limpo", "PEBD sujo", "Lã de aço", "Sucatas plásticas", "Papelão"];
+
+function celulaInput(valor, tipo = "text") {
+    const td = document.createElement("td");
+    const input = document.createElement("input");
+    input.type = tipo;
+    if (tipo === "number") { input.step = "0.01"; input.min = "0"; }
+    input.value = valor ?? "";
+    td.appendChild(input);
+    return td;
+}
+function celulaSelect(opcoes, valor) {
+    const td = document.createElement("td");
+    const select = document.createElement("select");
+    for (const opcao of opcoes) {
+        const option = document.createElement("option");
+        option.value = opcao; option.textContent = opcao;
+        select.appendChild(option);
+    }
+    if (opcoes.includes(valor)) select.value = valor;
+    td.appendChild(select);
+    return td;
+}
+function atualizarLiquido(row) {
+    const bruto = Number(row.children[3].firstChild.value);
+    const tara = Number(row.children[4].firstChild.value);
+    row.children[5].textContent = Number.isFinite(bruto) && Number.isFinite(tara)
+        ? (bruto - tara).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "—";
+}
+documentoLer.addEventListener("click", async () => {
+    const arquivo = documentoArquivo.files?.[0];
+    if (!arquivo) { showMessage(documentoMensagem, "Selecione a foto ou o PDF do documento.", "error"); return; }
+    documentoLer.disabled = true; documentoLer.textContent = "Lendo documento...";
+    try {
+        const base64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result).split(",")[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(arquivo);
+        });
+        const { data, error } = await supabase.functions.invoke("read-document", {
+            body: { mime_type: arquivo.type, data_base64: base64 },
+        });
+        if (error) throw error;
+        const registros = data?.registros || [];
+        documentoRegistros.replaceChildren();
+        for (const registro of registros) {
+            const row = document.createElement("tr");
+            if (registro.duvidoso) row.className = "documento-duvidoso";
+            row.append(
+                celulaInput(registro.data, "date"),
+                celulaSelect(AREAS_DOCUMENTO, registro.area),
+                celulaSelect(MATERIAIS_DOCUMENTO, registro.material),
+                celulaInput(registro.peso_bruto, "number"),
+                celulaInput(registro.tara, "number"),
+            );
+            const liquido = document.createElement("td");
+            row.appendChild(liquido);
+            row.appendChild(celulaInput(registro.observacao || ""));
+            const acao = document.createElement("td");
+            const remover = document.createElement("button");
+            remover.type = "button"; remover.className = "secondary-button table-action"; remover.textContent = "Remover";
+            remover.addEventListener("click", () => row.remove());
+            acao.appendChild(remover);
+            row.appendChild(acao);
+            row.addEventListener("input", () => atualizarLiquido(row));
+            documentoRegistros.appendChild(row);
+            atualizarLiquido(row);
+        }
+        documentoConferencia.hidden = registros.length === 0;
+        showMessage(documentoMensagem, registros.length
+            ? `${registros.length} registro(s) lido(s). Confira, corrija o que precisar e confirme.`
+            : "Nenhum registro dos materiais do EcoTrack foi encontrado no documento.", registros.length ? "success" : "error");
+    } catch (erro) {
+        showMessage(documentoMensagem, "Não foi possível ler o documento: " + (erro.message || erro), "error");
+    } finally {
+        documentoLer.disabled = false; documentoLer.textContent = "Ler documento";
+    }
+});
+documentoConfirmar.addEventListener("click", async () => {
+    const linhas = [...documentoRegistros.rows];
+    if (!linhas.length) return;
+    const registros = linhas.map((row) => ({
+        data_movimentacao: row.children[0].firstChild.value,
+        area: row.children[1].firstChild.value,
+        material: row.children[2].firstChild.value,
+        peso_bruto: Number(row.children[3].firstChild.value),
+        tara: Number(row.children[4].firstChild.value),
+        observacao: row.children[6].firstChild.value.trim() || null,
+        empilhador: empilhadorSelect.value || null,
+        unidade: "kg",
+    }));
+    if (registros.some((r) => !r.data_movimentacao || !(r.peso_bruto > 0) || r.tara < 0 || r.peso_bruto < r.tara)) {
+        showMessage(documentoMensagem, "Confira as linhas: data obrigatória e peso bruto maior que a tara.", "error");
+        return;
+    }
+    documentoConfirmar.disabled = true; documentoConfirmar.textContent = "Registrando...";
+    try {
+        const { data: inseridos, error } = await supabase.from("movimentacoes").insert(registros).select("id");
+        if (error) throw error;
+        for (const inserido of inseridos) {
+            try { await syncMovement(inserido.id); } catch {}
+        }
+        documentoRegistros.replaceChildren();
+        documentoConferencia.hidden = true;
+        showMessage(documentoMensagem, `${inseridos.length} registro(s) lançado(s) e aguardando sincronização.`, "success");
+        await loadMovements();
+    } catch (erro) {
+        showMessage(documentoMensagem, "Não foi possível registrar: " + (erro.message || erro), "error");
+    } finally {
+        documentoConfirmar.disabled = false; documentoConfirmar.textContent = "Confirmar e registrar todos";
+    }
+});
+
 refreshButton.addEventListener("click", loadMovements);
 async function applySession(session) {
     const signedIn = Boolean(session);
