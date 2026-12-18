@@ -269,6 +269,9 @@ function celulaInput(valor, tipo = "text") {
 function celulaSelect(opcoes, valor) {
     const td = document.createElement("td");
     const select = document.createElement("select");
+    const vazia = document.createElement("option");
+    vazia.value = ""; vazia.textContent = "Selecione";
+    select.appendChild(vazia);
     for (const opcao of opcoes) {
         const option = document.createElement("option");
         option.value = opcao; option.textContent = opcao;
@@ -281,8 +284,12 @@ function celulaSelect(opcoes, valor) {
 function atualizarLiquido(row) {
     const bruto = Number(row.children[3].firstChild.value);
     const tara = Number(row.children[4].firstChild.value);
-    row.children[5].textContent = Number.isFinite(bruto) && Number.isFinite(tara)
-        ? (bruto - tara).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "—";
+    const calculado = Number.isFinite(bruto) && Number.isFinite(tara) ? bruto - tara : null;
+    row.children[5].textContent = calculado === null ? "—"
+        : calculado.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+    const escrito = Number(row.children[6].textContent.replace(",", "."));
+    row.classList.toggle("documento-duvidoso",
+        calculado === null || (Number.isFinite(escrito) && Math.abs(calculado - escrito) > 0.01));
 }
 documentoLer.addEventListener("click", async () => {
     const arquivo = documentoArquivo.files?.[0];
@@ -313,6 +320,10 @@ documentoLer.addEventListener("click", async () => {
             );
             const liquido = document.createElement("td");
             row.appendChild(liquido);
+            const escrito = document.createElement("td");
+            escrito.textContent = registro.peso_liquido_escrito ?? "—";
+            row.appendChild(escrito);
+            row.appendChild(celulaSelect(["Carlos", "Adalberto"], empilhadorSelect.value));
             row.appendChild(celulaInput(registro.observacao || ""));
             const acao = document.createElement("td");
             const remover = document.createElement("button");
@@ -343,14 +354,22 @@ documentoConfirmar.addEventListener("click", async () => {
         material: row.children[2].firstChild.value,
         peso_bruto: Number(row.children[3].firstChild.value),
         tara: Number(row.children[4].firstChild.value),
-        observacao: row.children[6].firstChild.value.trim() || null,
-        empilhador: empilhadorSelect.value || null,
+        observacao: row.children[8].firstChild.value.trim() || null,
+        empilhador: row.children[7].firstChild.value || null,
         unidade: "kg",
     }));
-    if (registros.some((r) => !r.data_movimentacao || !(r.peso_bruto > 0) || r.tara < 0 || r.peso_bruto < r.tara)) {
-        showMessage(documentoMensagem, "Confira as linhas: data obrigatória e peso bruto maior que a tara.", "error");
+    const taraVazia = linhas.some((row) => row.children[4].firstChild.value === "");
+    if (taraVazia || registros.some((r) => !r.data_movimentacao || !r.area || !r.material || !(r.peso_bruto > r.tara) || r.tara < 0)) {
+        showMessage(documentoMensagem, "Confira as linhas: data, área e material obrigatórios, tara preenchida e peso bruto maior que a tara.", "error");
         return;
     }
+    const datas = [...new Set(registros.map((r) => r.data_movimentacao))];
+    const { data: existentes } = await supabase.from("movimentacoes")
+        .select("data_movimentacao,area,material,peso_bruto,tara").in("data_movimentacao", datas);
+    const chave = (r) => [r.data_movimentacao, r.area, r.material, Number(r.peso_bruto), Number(r.tara)].join("|");
+    const jaExistem = new Set((existentes || []).map(chave));
+    const duplicados = registros.filter((r) => jaExistem.has(chave(r))).length;
+    if (duplicados && !confirm(`${duplicados} registro(s) igual(is) já existe(m) no EcoTrack. Lançar mesmo assim?`)) return;
     documentoConfirmar.disabled = true; documentoConfirmar.textContent = "Registrando...";
     try {
         const { data: inseridos, error } = await supabase.from("movimentacoes").insert(registros).select("id");
