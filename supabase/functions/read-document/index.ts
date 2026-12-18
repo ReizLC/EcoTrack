@@ -28,6 +28,9 @@ Percorra página por página, bloco por bloco, linha por linha, na ordem do docu
 Nas Sucatas plásticas da Embalagem o empilhador anota só o peso líquido, um número único sem tara e sem bruto: retorne peso_bruto igual a esse número, tara 0, peso_liquido_escrito igual a esse número e duvidoso false. Nunca descarte essa linha.
 Áreas válidas, exatamente assim: Química Envase, Recuperação, Embalagem, Impressão, DPA, ADC, Lã de Aço.
 Papelão sucata e Papelão insumo viram material "Papelão" com observacao "Sucata" ou "Insumo".
+ATENÇÃO ao bloco Lã de Aço: as colunas são PÓ DE AÇO, LÃ DE AÇO, PEBD SUJO, ARAME/CHIP, PAPELÃO e CAÇAMBA BORRA, nessa ordem. Só entram a coluna LÃ DE AÇO (material "Lã de aço", área "Lã de Aço"), a coluna PEBD SUJO e a coluna PAPELÃO desse bloco. Pesagem de pó de aço, arame/chip ou caçamba borra NUNCA vira Lã de aço, mesmo estando no bloco Lã de Aço. Confira a coluna pelo cabeçalho antes de classificar cada linha.
+Quando a observação manuscrita disser "lã", "arame", "chip", "borra" ou "refile", copie a palavra para observacao; linha de Lã de aço com observação de lã mantém observacao "Lã".
+Nunca invente tara: se só houver o líquido, tara é 0 e bruto é o líquido; tara 1 ou outro valor sem estar escrito é proibido.
 Para cada pesagem retorne: data (AAAA-MM-DD; se o ano não estiver no documento use o ano atual), area, material, peso_bruto, tara, peso_liquido_escrito (o líquido manuscrito, ou null), observacao (ou null), duvidoso (true se algum número estiver ilegível ou ambíguo).
 Não invente número ilegível: use null e duvidoso true.
 Responda somente JSON no formato {"registros":[...]}.`;
