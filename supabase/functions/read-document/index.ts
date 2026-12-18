@@ -50,21 +50,30 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   }
   if (data.length > 14_000_000) return response_({ error: "file_too_large" }, 413);
 
-  const model = Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
-  const geminiRes = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        contents: [{ parts: [
-          { text: PROMPT },
-          { inline_data: { mime_type: mime, data } },
-        ] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0 },
-      }),
-    },
-  );
+  const modelos = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  let geminiRes: Response | null = null;
+  for (const model of [...new Set(modelos)]) {
+    for (let tentativa = 0; tentativa < 2; tentativa++) {
+      geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            contents: [{ parts: [
+              { text: PROMPT },
+              { inline_data: { mime_type: mime, data } },
+            ] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0 },
+          }),
+        },
+      );
+      if (geminiRes.ok || (geminiRes.status !== 503 && geminiRes.status !== 429)) break;
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+    if (geminiRes?.ok) break;
+  }
+  if (!geminiRes) return response_({ error: "gemini_failed", status: 503 }, 502);
   if (!geminiRes.ok) {
     const detail = await geminiRes.text();
     return response_({ error: "gemini_failed", status: geminiRes.status, detail: detail.slice(0, 300) }, 502);
