@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261216-folha">
     <meta name="theme-color" content="#173f2c">
     <title>EcoTrack | Controle de Resíduos</title>
-    <link rel="stylesheet" href="style.css?v=20261217-layout-img">
+    <link rel="stylesheet" href="style.css?v=20261218-documento">
 </head>
 <body>
     <header>
@@ -112,6 +112,30 @@
                 </form>
             </section>
 
+
+            <section class="form-card" id="documento-card">
+                <p class="eyebrow">Documento físico</p>
+                <h2>Ler Controle de Coleta</h2>
+                <p class="section-help">Envie a foto ou o PDF do documento. Os registros são lidos e mostrados para conferência antes de qualquer lançamento.</p>
+                <div class="form-grid">
+                    <div>
+                        <label for="documento-arquivo">Foto ou PDF do documento</label>
+                        <input type="file" id="documento-arquivo" accept="image/jpeg,image/png,image/webp,application/pdf">
+                    </div>
+                </div>
+                <p id="mensagem-documento" class="form-message" role="status" aria-live="polite"></p>
+                <button id="documento-ler" type="button">Ler documento</button>
+                <div id="documento-conferencia" hidden>
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>Data</th><th>Área</th><th>Material</th><th>Bruto (kg)</th><th>Tara (kg)</th><th>Líquido (kg)</th><th>Observação</th><th></th></tr></thead>
+                            <tbody id="documento-registros"></tbody>
+                        </table>
+                    </div>
+                    <button id="documento-confirmar" type="button">Confirmar e registrar todos</button>
+                </div>
+            </section>
+
             <section class="table-card">
                 <div class="table-heading">
                     <div>
@@ -146,6 +170,6 @@
     </main>
 
     <footer>EcoTrack • Protótipo de validação • 7 materiais</footer>
-    <script type="module" src="script.js?v=20261218-enter3"></script>
+    <script type="module" src="script.js?v=20261218-documento"></script>
 </body>
 </html>
