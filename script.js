@@ -49,14 +49,6 @@ document.getElementById("observacao").addEventListener("change", (event) => {
     try { localStorage.setItem(OBSERVACAO_STORAGE_KEY, event.target.value); } catch {}
 });
 
-// Enter na Tara deve avançar para Empilhador, não enviar o formulário.
-document.getElementById("tara").addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-        event.preventDefault();
-        document.getElementById("empilhador").focus();
-    }
-});
-
 function showMessage(element, message, type = "") {
     element.textContent = message;
     element.className = "form-message";
@@ -250,6 +242,8 @@ form.addEventListener("submit", async (event) => {
     }
     await loadMovements();
     submitButton.disabled = false; submitButton.textContent = "Registrar movimentação";
+    brutoInput.focus();
+    brutoInput.select();
 });
 
 refreshButton.addEventListener("click", loadMovements);
