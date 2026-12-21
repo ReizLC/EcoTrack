@@ -442,7 +442,7 @@ const dashboardCard = document.getElementById("dashboard-card");
 const dashboardMes = document.getElementById("dashboard-mes");
 const dashFiltroMaterial = document.getElementById("dash-filtro-material");
 const dashFiltroArea = document.getElementById("dash-filtro-area");
-dashboardMes.value = new Date().toISOString().slice(0, 7);
+dashboardMes.value = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
 let dashDados = [];
 let dashModoDias = "kg";
 function mostrarAba(dashboard) {
@@ -484,7 +484,7 @@ async function carregarDashboard() {
     const mes = dashboardMes.value || new Date().toISOString().slice(0, 7);
     const [ano, mesNumero] = mes.split("-").map(Number);
     const inicio = mes + "-01";
-    const fim = new Date(ano, mesNumero, 1).toISOString().slice(0, 10);
+    const fim = (mesNumero === 12 ? (ano + 1) + "-01" : ano + "-" + String(mesNumero + 1).padStart(2, "0")) + "-01";
     const { data, error } = await supabase.from("movimentacoes")
         .select("data_movimentacao,area,material,peso_liquido")
         .gte("data_movimentacao", inicio).lt("data_movimentacao", fim)
