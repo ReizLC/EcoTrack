@@ -433,6 +433,80 @@ documentoConfirmar.addEventListener("click", async () => {
     }
 });
 
+
+// --- Aba Dashboard ---
+const abaMovimentacoes = document.getElementById("aba-movimentacoes");
+const abaDashboard = document.getElementById("aba-dashboard");
+const dashboardCard = document.getElementById("dashboard-card");
+const dashboardMes = document.getElementById("dashboard-mes");
+dashboardMes.value = new Date().toISOString().slice(0, 7);
+dashboardMes.addEventListener("change", carregarDashboard);
+function mostrarAba(dashboard) {
+    dashboardCard.hidden = !dashboard;
+    document.querySelectorAll("#app-area > section:not(.user-bar):not(.pilot-notice):not(#dashboard-card)")
+        .forEach((secao) => { secao.hidden = dashboard; });
+    abaMovimentacoes.classList.toggle("aba-ativa", !dashboard);
+    abaDashboard.classList.toggle("aba-ativa", dashboard);
+    if (dashboard) carregarDashboard();
+}
+abaMovimentacoes.addEventListener("click", () => mostrarAba(false));
+abaDashboard.addEventListener("click", () => mostrarAba(true));
+function barras(elemento, itens, formato) {
+    const maximo = Math.max(...itens.map((i) => i.valor), 1);
+    elemento.replaceChildren(...itens.map((item) => {
+        const linha = document.createElement("div"); linha.className = "dash-linha";
+        const rotulo = document.createElement("span"); rotulo.textContent = item.rotulo;
+        const trilho = document.createElement("div"); trilho.className = "dash-trilho";
+        const barra = document.createElement("div"); barra.className = "dash-barra";
+        barra.style.width = Math.max(2, item.valor / maximo * 100) + "%";
+        trilho.appendChild(barra);
+        const valor = document.createElement("strong"); valor.textContent = formato(item);
+        linha.append(rotulo, trilho, valor);
+        return linha;
+    }));
+}
+async function carregarDashboard() {
+    const mes = dashboardMes.value || new Date().toISOString().slice(0, 7);
+    const [ano, mesNumero] = mes.split("-").map(Number);
+    const inicio = `${mes}-01`;
+    const fim = new Date(ano, mesNumero, 1).toISOString().slice(0, 10);
+    const { data, error } = await supabase.from("movimentacoes")
+        .select("data_movimentacao,area,material,peso_liquido")
+        .gte("data_movimentacao", inicio).lt("data_movimentacao", fim)
+        .order("data_movimentacao", { ascending: true }).limit(5000);
+    const resumo = document.getElementById("dashboard-resumo");
+    if (error) { resumo.textContent = "Não foi possível carregar os indicadores: " + error.message; return; }
+    const totalKg = data.reduce((soma, r) => soma + Number(r.peso_liquido || 0), 0);
+    resumo.textContent = `${data.length} movimentações · ${totalKg.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg líquidos no total`;
+    const agrupar = (chave, valor) => Object.entries(data.reduce((acc, r) => {
+        acc[r[chave] || "—"] = (acc[r[chave] || "—"] || 0) + valor(r); return acc;
+    }, {})).map(([rotulo, v]) => ({ rotulo, valor: v })).sort((a, b) => b.valor - a.valor);
+    barras(document.getElementById("dash-materiais"), agrupar("material", (r) => Number(r.peso_liquido || 0)),
+        (i) => `${i.valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg · ${(i.valor / (totalKg || 1) * 100).toFixed(1)}%`);
+    barras(document.getElementById("dash-areas"), agrupar("area", () => 1),
+        (i) => `${i.valor} mov.`);
+    const agora = new Date();
+    const mesAtual = mes;
+    const porDia = {};
+    const porMes = {};
+    for (const r of data) {
+        const mes = String(r.data_movimentacao).slice(0, 7);
+        porMes[mes] = (porMes[mes] || 0) + Number(r.peso_liquido || 0);
+        if (mes === mesAtual) {
+            const dia = String(r.data_movimentacao).slice(8, 10);
+            porDia[dia] = (porDia[dia] || 0) + Number(r.peso_liquido || 0);
+        }
+    }
+    barras(document.getElementById("dash-dias"),
+        Object.entries(porDia).sort().map(([rotulo, valor]) => ({ rotulo: rotulo + "/" + mesAtual.slice(5), valor })),
+        (i) => i.valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " kg");
+    barras(document.getElementById("dash-meses"),
+        Object.entries(porMes).sort().slice(-12).map(([rotulo, valor]) => ({ rotulo: rotulo.split("-").reverse().join("/"), valor })),
+        (i) => i.valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " kg");
+    const diasColeta = Object.keys(porDia).length;
+    resumo.textContent += diasColeta ? ` · ${diasColeta} dias com coleta` : "";
+}
+
 refreshButton.addEventListener("click", loadMovements);
 async function applySession(session) {
     const signedIn = Boolean(session);
