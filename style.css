@@ -166,3 +166,25 @@ label{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;letter-spacin
 .dash-linha{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
 .dash-trilho{background:#e7efe8;border-radius:999px;height:14px;overflow:hidden}
 .dash-barra{background:linear-gradient(90deg,#16a34a,#14532d);height:100%;border-radius:999px;transition:width .6s ease}
+
+/* Dashboard refinado, mesmo visual do exemplo */
+.abas{display:inline-flex;background:#e9f1ea;border:1px solid #d7e2d9;border-radius:999px;padding:4px;gap:4px}
+.aba{border:0;background:transparent;color:#3f5a46;border-radius:999px;padding:9px 22px;font-weight:600;font-size:14.5px;cursor:pointer;transition:all .2s ease}
+.aba:hover{color:#14532d}
+.aba-ativa{background:#14532d;color:#fff;box-shadow:0 4px 14px rgba(20,83,45,.35)}
+#dashboard-card{padding:0;overflow:hidden}
+.dash-hero{background:linear-gradient(135deg,#0b2e1a,#14532d 60%,#1d6b3c);color:#fff;padding:30px 34px;display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;justify-content:space-between}
+.dash-hero .eyebrow{color:#9fd8ae}
+.dash-hero h2{color:#fff;margin:4px 0 6px;font-size:34px}
+.dash-hero #dashboard-resumo{color:#d9ecdd;font-size:16px;margin:0}
+.dash-hero label{color:#d9ecdd;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.dash-hero input[type=month]{background:#fff;border:0;border-radius:12px;padding:11px 14px;font-size:15px;font-weight:600;color:#14532d}
+.dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;padding:26px 30px 30px;margin:0}
+.dash-painel{background:#fbfdfb;border:1px solid #e2ece3;border-radius:18px;padding:20px 22px;box-shadow:0 6px 20px rgba(20,83,45,.06)}
+.dash-painel h3{margin:0 0 16px;font-size:16px;color:#14532d}
+.dash-linha{display:grid;grid-template-columns:118px 1fr auto;gap:12px;align-items:center;margin:11px 0;font-size:13.5px}
+.dash-linha span{color:#33473a;font-weight:500}
+.dash-linha strong{color:#14532d;white-space:nowrap}
+.dash-trilho{background:#e7efe8;border-radius:999px;height:16px;overflow:hidden}
+.dash-barra{background:linear-gradient(90deg,#22c55e,#14532d);height:100%;border-radius:999px;transition:width .7s ease}
+@media(max-width:640px){.dash-hero{padding:24px 20px}.dashboard-grid{padding:18px 16px 22px}.dash-linha{grid-template-columns:92px 1fr auto}}
