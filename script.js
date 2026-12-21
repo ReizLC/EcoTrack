@@ -16,6 +16,9 @@ const tableBody = document.getElementById("registros");
 const formMessage = document.getElementById("mensagem-formulario");
 const submitButton = document.getElementById("submit-button");
 const refreshButton = document.getElementById("refresh-button");
+const verMaisButton = document.getElementById("ver-mais");
+let movimentosVisiveis = 15;
+let ultimosMovimentos = [];
 const materialSelect = document.getElementById("material");
 const empilhadorSelect = document.getElementById("empilhador");
 const MATERIAL_STORAGE_KEY = "ecotrack_material_selecionado";
@@ -120,7 +123,8 @@ async function loadMovements() {
         cell.textContent = "Nenhuma movimentação registrada ainda.";
         row.appendChild(cell); tableBody.appendChild(row); return;
     }
-    for (const record of data) {
+    ultimosMovimentos = data;
+    for (const record of data.slice(0, movimentosVisiveis)) {
         const row = document.createElement("tr");
         addCell(row, formatDate(record.data_movimentacao));
         addCell(row, record.material || "—");
@@ -147,7 +151,14 @@ async function loadMovements() {
         row.appendChild(actionCell);
         tableBody.appendChild(row);
     }
+    const restantes = data.length - movimentosVisiveis;
+    verMaisButton.hidden = restantes <= 0;
+    verMaisButton.textContent = `Ver mais movimentações (${restantes} restantes)`;
 }
+verMaisButton.addEventListener("click", () => {
+    movimentosVisiveis += 15;
+    loadMovements();
+});
 async function retrySync(id, button) {
     button.disabled = true; button.textContent = "Enfileirando...";
     try {
