@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261216-folha">
     <meta name="theme-color" content="#173f2c">
     <title>EcoTrack | Controle de Resíduos</title>
-    <link rel="stylesheet" href="style.css?v=20261221-dashboard-mes">
+    <link rel="stylesheet" href="style.css?v=20261221-dashboard2">
 </head>
 <body>
     <header>
@@ -55,15 +55,19 @@
 
 
             <section class="form-card" id="dashboard-card" hidden>
-                <p class="eyebrow">Indicadores</p>
-                <h2>Dashboard</h2>
-                <div><label for="dashboard-mes">Mês</label><input type="month" id="dashboard-mes"></div>
-                <p class="section-help" id="dashboard-resumo">Carregando indicadores...</p>
+                <div class="dash-hero">
+                    <div>
+                        <p class="eyebrow">Indicadores do mês</p>
+                        <h2>Dashboard</h2>
+                        <p id="dashboard-resumo">Carregando indicadores...</p>
+                    </div>
+                    <div><label for="dashboard-mes">Mês</label><br><input type="month" id="dashboard-mes"></div>
+                </div>
                 <div class="dashboard-grid">
-                    <div><h3>Peso total por material</h3><div id="dash-materiais"></div></div>
-                    <div><h3>Quantidade por área</h3><div id="dash-areas"></div></div>
-                    <div><h3>Evolução diária do mês</h3><div id="dash-dias"></div></div>
-                    <div><h3>Evolução mensal</h3><div id="dash-meses"></div></div>
+                    <div class="dash-painel"><h3>Peso total por material</h3><div id="dash-materiais"></div></div>
+                    <div class="dash-painel"><h3>Quantidade por área</h3><div id="dash-areas"></div></div>
+                    <div class="dash-painel"><h3>Evolução diária do mês</h3><div id="dash-dias"></div></div>
+                    <div class="dash-painel"><h3>Evolução mensal</h3><div id="dash-meses"></div></div>
                 </div>
                 <p class="section-help" id="dash-comparacao"></p>
             </section>
