@@ -434,13 +434,17 @@ documentoConfirmar.addEventListener("click", async () => {
 });
 
 
+
 // --- Aba Dashboard ---
 const abaMovimentacoes = document.getElementById("aba-movimentacoes");
 const abaDashboard = document.getElementById("aba-dashboard");
 const dashboardCard = document.getElementById("dashboard-card");
 const dashboardMes = document.getElementById("dashboard-mes");
+const dashFiltroMaterial = document.getElementById("dash-filtro-material");
+const dashFiltroArea = document.getElementById("dash-filtro-area");
 dashboardMes.value = new Date().toISOString().slice(0, 7);
-dashboardMes.addEventListener("change", carregarDashboard);
+let dashDados = [];
+let dashModoDias = "kg";
 function mostrarAba(dashboard) {
     dashboardCard.hidden = !dashboard;
     document.querySelectorAll("#app-area > section:not(.user-bar):not(.pilot-notice):not(#dashboard-card)")
@@ -451,6 +455,17 @@ function mostrarAba(dashboard) {
 }
 abaMovimentacoes.addEventListener("click", () => mostrarAba(false));
 abaDashboard.addEventListener("click", () => mostrarAba(true));
+dashboardMes.addEventListener("change", carregarDashboard);
+dashFiltroMaterial.addEventListener("change", renderizarDashboard);
+dashFiltroArea.addEventListener("change", renderizarDashboard);
+document.querySelectorAll("[data-dash-modo]").forEach((botao) => {
+    botao.addEventListener("click", () => {
+        dashModoDias = botao.dataset.dashModo;
+        document.querySelectorAll("[data-dash-modo]").forEach((b) => b.classList.toggle("dash-toggle-ativo", b === botao));
+        renderizarDashboard();
+    });
+});
+const fmtKg = (v) => v.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " kg";
 function barras(elemento, itens, formato) {
     const maximo = Math.max(...itens.map((i) => i.valor), 1);
     elemento.replaceChildren(...itens.map((item) => {
@@ -468,7 +483,7 @@ function barras(elemento, itens, formato) {
 async function carregarDashboard() {
     const mes = dashboardMes.value || new Date().toISOString().slice(0, 7);
     const [ano, mesNumero] = mes.split("-").map(Number);
-    const inicio = `${mes}-01`;
+    const inicio = mes + "-01";
     const fim = new Date(ano, mesNumero, 1).toISOString().slice(0, 10);
     const { data, error } = await supabase.from("movimentacoes")
         .select("data_movimentacao,area,material,peso_liquido")
@@ -476,35 +491,53 @@ async function carregarDashboard() {
         .order("data_movimentacao", { ascending: true }).limit(5000);
     const resumo = document.getElementById("dashboard-resumo");
     if (error) { resumo.textContent = "Não foi possível carregar os indicadores: " + error.message; return; }
-    const totalKg = data.reduce((soma, r) => soma + Number(r.peso_liquido || 0), 0);
-    resumo.textContent = `${data.length} movimentações · ${totalKg.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg líquidos no total`;
+    dashDados = data;
+    renderizarDashboard();
+}
+function renderizarDashboard() {
+    const mes = dashboardMes.value;
+    const data = dashDados.filter((r) =>
+        (!dashFiltroMaterial.value || r.material === dashFiltroMaterial.value) &&
+        (!dashFiltroArea.value || r.area === dashFiltroArea.value));
+    const totalKg = data.reduce((s, r) => s + Number(r.peso_liquido || 0), 0);
+    const porDia = {};
+    const movDia = {};
+    for (const r of data) {
+        const dia = String(r.data_movimentacao).slice(8, 10);
+        porDia[dia] = (porDia[dia] || 0) + Number(r.peso_liquido || 0);
+        movDia[dia] = (movDia[dia] || 0) + 1;
+    }
+    const diasColeta = Object.keys(porDia).length;
+    document.getElementById("dashboard-resumo").textContent =
+        data.length + " movimentações · " + fmtKg(totalKg) + " líquidos · " + diasColeta + " dias com coleta";
+    document.getElementById("dash-kpi-mov").textContent = data.length.toLocaleString("pt-BR");
+    document.getElementById("dash-kpi-kg").textContent = fmtKg(totalKg);
+    document.getElementById("dash-kpi-media").textContent = diasColeta ? fmtKg(totalKg / diasColeta) : "—";
     const agrupar = (chave, valor) => Object.entries(data.reduce((acc, r) => {
         acc[r[chave] || "—"] = (acc[r[chave] || "—"] || 0) + valor(r); return acc;
     }, {})).map(([rotulo, v]) => ({ rotulo, valor: v })).sort((a, b) => b.valor - a.valor);
     barras(document.getElementById("dash-materiais"), agrupar("material", (r) => Number(r.peso_liquido || 0)),
-        (i) => `${i.valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg · ${(i.valor / (totalKg || 1) * 100).toFixed(1)}%`);
+        (i) => fmtKg(i.valor) + " · " + (i.valor / (totalKg || 1) * 100).toFixed(1) + "%");
     barras(document.getElementById("dash-areas"), agrupar("area", () => 1),
-        (i) => `${i.valor} mov.`);
-    const agora = new Date();
-    const mesAtual = mes;
-    const porDia = {};
-    const porMes = {};
-    for (const r of data) {
-        const mes = String(r.data_movimentacao).slice(0, 7);
-        porMes[mes] = (porMes[mes] || 0) + Number(r.peso_liquido || 0);
-        if (mes === mesAtual) {
-            const dia = String(r.data_movimentacao).slice(8, 10);
-            porDia[dia] = (porDia[dia] || 0) + Number(r.peso_liquido || 0);
-        }
-    }
-    barras(document.getElementById("dash-dias"),
-        Object.entries(porDia).sort().map(([rotulo, valor]) => ({ rotulo: rotulo + "/" + mesAtual.slice(5), valor })),
-        (i) => i.valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " kg");
+        (i) => i.valor + " mov. · " + (i.valor / (data.length || 1) * 100).toFixed(1) + "%");
+    let acumulado = 0;
+    const dias = Object.entries(porDia).sort().map(([dia, valor]) => {
+        acumulado += valor;
+        return { rotulo: dia + "/" + mes.slice(5), valor: dashModoDias === "acumulado" ? acumulado : dashModoDias === "mov" ? movDia[dia] : valor };
+    });
+    barras(document.getElementById("dash-dias"), dias,
+        (i) => dashModoDias === "mov" ? i.valor + " mov." : fmtKg(i.valor));
+    const q1 = data.filter((r) => Number(String(r.data_movimentacao).slice(8, 10)) <= 15);
+    const q2 = data.filter((r) => Number(String(r.data_movimentacao).slice(8, 10)) > 15);
+    const soma = (lista) => lista.reduce((s, r) => s + Number(r.peso_liquido || 0), 0);
+    const diasQ = (lista) => new Set(lista.map((r) => r.data_movimentacao)).size;
+    const media1 = diasQ(q1) ? soma(q1) / diasQ(q1) : 0;
+    const media2 = diasQ(q2) ? soma(q2) / diasQ(q2) : 0;
+    document.getElementById("dash-comparacao").textContent = media1 && media2
+        ? "Comparação de quinzenas: 1ª quinzena " + fmtKg(soma(q1)) + " (" + fmtKg(media1) + "/dia de coleta) × 2ª quinzena " + fmtKg(soma(q2)) + " (" + fmtKg(media2) + "/dia), variação de " + ((media2 / media1 - 1) * 100).toFixed(1) + "% na média diária."
+        : "Comparação de quinzenas aparece quando houver coleta nas duas metades do mês.";
     barras(document.getElementById("dash-meses"),
-        Object.entries(porMes).sort().slice(-12).map(([rotulo, valor]) => ({ rotulo: rotulo.split("-").reverse().join("/"), valor })),
-        (i) => i.valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " kg");
-    const diasColeta = Object.keys(porDia).length;
-    resumo.textContent += diasColeta ? ` · ${diasColeta} dias com coleta` : "";
+        [{ rotulo: mes.split("-").reverse().join("/"), valor: totalKg }], (i) => fmtKg(i.valor));
 }
 
 refreshButton.addEventListener("click", loadMovements);
