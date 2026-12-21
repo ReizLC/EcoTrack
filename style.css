@@ -188,3 +188,11 @@ label{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;letter-spacin
 .dash-trilho{background:#e7efe8;border-radius:999px;height:16px;overflow:hidden}
 .dash-barra{background:linear-gradient(90deg,#22c55e,#14532d);height:100%;border-radius:999px;transition:width .7s ease}
 @media(max-width:640px){.dash-hero{padding:24px 20px}.dashboard-grid{padding:18px 16px 22px}.dash-linha{grid-template-columns:92px 1fr auto}}
+
+/* Abas estilo Chrome */
+.user-bar{flex-wrap:wrap}
+.abas{display:flex;align-items:flex-end;gap:2px;background:transparent;border:0;padding:0;width:100%;order:-1;margin-bottom:2px}
+.aba{position:relative;border:1px solid #cfdccf;border-bottom:0;background:#e4ede5;color:#3f5a46;border-radius:14px 14px 0 0;padding:11px 34px 12px;font-weight:600;font-size:14.5px;cursor:pointer;transition:all .18s ease;box-shadow:none}
+.aba:hover{background:#eef5ee;color:#14532d}
+.aba-ativa{background:#fff;color:#14532d;box-shadow:0 -4px 14px rgba(20,83,45,.10);z-index:1}
+.aba-ativa::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#fff}
