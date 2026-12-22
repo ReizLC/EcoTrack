@@ -21,7 +21,9 @@ function response_(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: baseCorsHeaders });
 }
 
-const PROMPT = `Você lê o documento "Controle de Coleta de Resíduos" da Bombril, manuscrito.
+function montarPrompt() {
+  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  return `Hoje é ${hoje}. Você lê o documento "Controle de Coleta de Resíduos" da Bombril, manuscrito.
 Extraia SOMENTE registros destes materiais: PET, PEAD, PEBD limpo, PEBD sujo, Lã de aço, Sucatas plásticas, Papelão.
 Ignore paletes, tambores, bombonas, baldes, arame/chip, pó de aço, caçamba borra e qualquer unidade sem pesagem, mesmo que o número caia sob a coluna de um material válido.
 Percorra página por página, bloco por bloco, linha por linha, na ordem do documento. Cada linha manuscrita de material válido gera exatamente 1 registro; não junte linhas de valores iguais nem divida uma linha em dois.
@@ -31,9 +33,10 @@ Papelão sucata e Papelão insumo viram material "Papelão" com observacao "Suca
 ATENÇÃO ao bloco Lã de Aço: as colunas são PÓ DE AÇO, LÃ DE AÇO, PEBD SUJO, ARAME/CHIP, PAPELÃO e CAÇAMBA BORRA, nessa ordem. Só entram a coluna LÃ DE AÇO (material "Lã de aço", área "Lã de Aço"), a coluna PEBD SUJO e a coluna PAPELÃO desse bloco. Pesagem de pó de aço, arame/chip ou caçamba borra NUNCA vira Lã de aço, mesmo estando no bloco Lã de Aço. Confira a coluna pelo cabeçalho antes de classificar cada linha.
 Quando a observação manuscrita disser "lã", "arame", "chip", "borra" ou "refile", copie a palavra para observacao; linha de Lã de aço com observação de lã mantém observacao "Lã".
 Nunca invente tara: se só houver o líquido, tara é 0 e bruto é o líquido; tara 1 ou outro valor sem estar escrito é proibido.
-Para cada pesagem retorne: data (AAAA-MM-DD; se o ano não estiver no documento use o ano atual), area, material, peso_bruto, tara, peso_liquido_escrito (o líquido manuscrito, ou null), observacao (ou null), duvidoso (true se algum número estiver ilegível ou ambíguo).
+Para cada pesagem retorne: data (AAAA-MM-DD; se o ano não estiver no documento use o ano da data de hoje informada acima; se o documento for de dezembro e hoje for janeiro, use o ano anterior; nunca chute outro ano), area, material, peso_bruto, tara, peso_liquido_escrito (o líquido manuscrito, ou null), observacao (ou null), duvidoso (true se algum número estiver ilegível ou ambíguo).
 Não invente número ilegível: use null e duvidoso true.
 Responda somente JSON no formato {"registros":[...]}.`;
+}
 
 const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (req.method !== "POST") return response_({ error: "method_not_allowed" }, 405);
@@ -66,7 +69,7 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify({
             contents: [{ parts: [
-              { text: PROMPT },
+              { text: montarPrompt() },
               { inline_data: { mime_type: mime, data } },
             ] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0 },
