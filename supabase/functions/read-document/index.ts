@@ -58,7 +58,7 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   }
   if (data.length > 14_000_000) return response_({ error: "file_too_large" }, 413);
 
-  const modelos = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const modelos = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
   let geminiRes: Response | null = null;
   for (const model of [...new Set(modelos)]) {
     for (let tentativa = 0; tentativa < 2; tentativa++) {
