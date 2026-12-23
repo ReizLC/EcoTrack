@@ -330,14 +330,28 @@ documentoLer.addEventListener("click", async () => {
     if (!arquivo) { showMessage(documentoMensagem, "Selecione a foto ou o PDF do documento.", "error"); return; }
     documentoLer.disabled = true; documentoLer.textContent = "Lendo documento...";
     try {
+        let mimeEnvio = arquivo.type;
+        let arquivoEnvio = arquivo;
+        if (arquivo.type.startsWith("image/")) {
+            const bitmap = await createImageBitmap(arquivo);
+            const escala = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(bitmap.width * escala);
+            canvas.height = Math.round(bitmap.height * escala);
+            canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            arquivoEnvio = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+            mimeEnvio = "image/jpeg";
+        } else if (arquivo.size > 6_000_000) {
+            throw new Error("PDF muito grande para a leitura. Divida em partes de até 3 páginas e tente de novo.");
+        }
         const base64 = await new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(String(reader.result).split(",")[1]);
             reader.onerror = reject;
-            reader.readAsDataURL(arquivo);
+            reader.readAsDataURL(arquivoEnvio);
         });
         const { data, error } = await supabase.functions.invoke("read-document", {
-            body: { mime_type: arquivo.type, data_base64: base64 },
+            body: { mime_type: mimeEnvio, data_base64: base64 },
         });
         if (error) {
             let detalhe = error.message;
