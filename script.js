@@ -401,6 +401,20 @@ documentoLer.addEventListener("click", async () => {
         documentoLer.disabled = false; documentoLer.textContent = "Ler documento";
     }
 });
+document.getElementById("documento-adicionar")?.addEventListener("click", () => {
+    const ultima = documentoRegistros.rows[documentoRegistros.rows.length - 1];
+    if (!ultima) return;
+    const row = ultima.cloneNode(true);
+    row.dataset.duvidoso = "";
+    row.children[3].firstChild.value = "";
+    row.children[4].firstChild.value = "";
+    row.children[5].textContent = "";
+    row.children[6].textContent = "—";
+    row.children[8].firstChild.value = "";
+    row.children[9].firstChild.addEventListener("click", () => row.remove());
+    row.addEventListener("input", () => atualizarLiquido(row));
+    documentoRegistros.appendChild(row);
+});
 documentoConfirmar.addEventListener("click", async () => {
     const linhas = [...documentoRegistros.rows];
     if (!linhas.length) return;
