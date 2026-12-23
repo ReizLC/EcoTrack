@@ -265,6 +265,10 @@ const documentoMensagem = document.getElementById("mensagem-documento");
 const documentoConferencia = document.getElementById("documento-conferencia");
 const documentoRegistros = document.getElementById("documento-registros");
 const documentoConfirmar = document.getElementById("documento-confirmar");
+const documentoEmpilhadorTodos = document.getElementById("documento-empilhador-todos");
+documentoEmpilhadorTodos?.addEventListener("change", () => {
+    for (const row of documentoRegistros.rows) row.children[7].firstChild.value = documentoEmpilhadorTodos.value;
+});
 const AREAS_DOCUMENTO = ["Química Envase", "Recuperação", "Embalagem", "Impressão", "DPA", "ADC", "Lã de Aço"];
 const MATERIAIS_DOCUMENTO = ["PET", "PEAD", "PEBD limpo", "PEBD sujo", "Lã de aço", "Sucatas plásticas", "Papelão"];
 
