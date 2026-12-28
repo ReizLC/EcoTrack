@@ -334,35 +334,50 @@ documentoLer.addEventListener("click", async () => {
     if (!arquivo) { showMessage(documentoMensagem, "Selecione a foto ou o PDF do documento.", "error"); return; }
     documentoLer.disabled = true; documentoLer.textContent = "Lendo documento...";
     try {
-        let mimeEnvio = arquivo.type;
-        let arquivoEnvio = arquivo;
+        const paginas = [];
         if (arquivo.type.startsWith("image/")) {
             const bitmap = await createImageBitmap(arquivo);
-            const escala = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+            const escala = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
             const canvas = document.createElement("canvas");
             canvas.width = Math.round(bitmap.width * escala);
             canvas.height = Math.round(bitmap.height * escala);
             canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-            arquivoEnvio = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.72));
-            mimeEnvio = "image/jpeg";
-        } else if (arquivo.size > 3_000_000) {
-            throw new Error("PDF muito grande para a leitura. Divida em partes de até 3 páginas e tente de novo.");
+            paginas.push(await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8)));
+        } else {
+            const pdfjs = await import("https://esm.sh/pdfjs-dist@4.10.38");
+            pdfjs.GlobalWorkerOptions.workerSrc = "https://esm.sh/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+            const pdf = await pdfjs.getDocument({ data: await arquivo.arrayBuffer() }).promise;
+            for (let n = 1; n <= pdf.numPages; n++) {
+                documentoLer.textContent = `Preparando página ${n} de ${pdf.numPages}...`;
+                const pagina = await pdf.getPage(n);
+                const base = pagina.getViewport({ scale: 1 });
+                const viewport = pagina.getViewport({ scale: 1600 / base.width });
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.round(viewport.width);
+                canvas.height = Math.round(viewport.height);
+                await pagina.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+                paginas.push(await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8)));
+            }
         }
-        const base64 = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result).split(",")[1]);
-            reader.onerror = reject;
-            reader.readAsDataURL(arquivoEnvio);
-        });
-        const { data, error } = await supabase.functions.invoke("read-document", {
-            body: { mime_type: mimeEnvio, data_base64: base64 },
-        });
-        if (error) {
-            let detalhe = error.message;
-            try { const corpo = await error.context.json(); detalhe = JSON.stringify(corpo); } catch {}
-            throw new Error(detalhe);
+        const registros = [];
+        for (let n = 0; n < paginas.length; n++) {
+            documentoLer.textContent = `Lendo página ${n + 1} de ${paginas.length}...`;
+            const base64 = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(",")[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(paginas[n]);
+            });
+            const { data, error } = await supabase.functions.invoke("read-document", {
+                body: { mime_type: "image/jpeg", data_base64: base64 },
+            });
+            if (error) {
+                let detalhe = error.message;
+                try { const corpo = await error.context.json(); detalhe = JSON.stringify(corpo); } catch {}
+                throw new Error(`página ${n + 1}: ${detalhe}`);
+            }
+            registros.push(...(data?.registros || []));
         }
-        const registros = data?.registros || [];
         documentoRegistros.replaceChildren();
         for (const registro of registros) {
             const row = document.createElement("tr");
