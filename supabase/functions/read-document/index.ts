@@ -67,7 +67,8 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
         {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-          body: JSON.stringify({
+          signal: AbortSignal.timeout(45000),
+        body: JSON.stringify({
             contents: [{ parts: [
               { text: montarPrompt() },
               { inline_data: { mime_type: mime, data } },
