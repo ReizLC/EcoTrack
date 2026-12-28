@@ -368,9 +368,15 @@ documentoLer.addEventListener("click", async () => {
                 reader.onerror = reject;
                 reader.readAsDataURL(paginas[n]);
             });
-            const { data, error } = await supabase.functions.invoke("read-document", {
-                body: { mime_type: "image/jpeg", data_base64: base64 },
-            });
+            let data, error;
+            for (let tentativa = 0; tentativa < 3; tentativa++) {
+                ({ data, error } = await supabase.functions.invoke("read-document", {
+                    body: { mime_type: "image/jpeg", data_base64: base64 },
+                }));
+                if (!error) break;
+                documentoLer.textContent = `Página ${n + 1} ocupada, tentando de novo...`;
+                await new Promise((resolve) => setTimeout(resolve, 8000 * (tentativa + 1)));
+            }
             if (error) {
                 let detalhe = error.message;
                 try { const corpo = await error.context.json(); detalhe = JSON.stringify(corpo); } catch {}
