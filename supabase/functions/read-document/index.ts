@@ -58,11 +58,11 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   }
   if (data.length > 4_500_000) return response_({ error: "file_too_large" }, 413);
 
-  const modelos = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  const modelos = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-3.5-flash-lite"];
   let geminiRes: Response | null = null;
   for (const model of [...new Set(modelos)]) {
     for (let tentativa = 0; tentativa < 1; tentativa++) {
-      geminiRes = await fetch(
+      try { geminiRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: "POST",
@@ -77,6 +77,7 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
           }),
         },
       );
+      } catch { geminiRes = null; break; }
       if (geminiRes.ok || (geminiRes.status !== 503 && geminiRes.status !== 429)) break;
       await new Promise((resolve) => setTimeout(resolve, 3000));
     }
