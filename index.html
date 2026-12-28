@@ -154,6 +154,9 @@
                 </div>
                 <p id="mensagem-documento" class="form-message" role="status" aria-live="polite"></p>
                 <button id="documento-ler" type="button">Ler documento</button>
+                <label for="documento-importar-arquivo">Arquivo de leitura do Muse</label>
+                <input type="file" id="documento-importar-arquivo" accept="application/json,.json">
+                <button id="documento-importar" type="button">Importar leitura</button>
                 <div id="documento-conferencia" hidden>
                     <label for="documento-empilhador-todos">Empilhador de todos os registros</label>
                     <select id="documento-empilhador-todos"><option value="">Selecione</option><option>Carlos</option><option>Adalberto</option></select>
@@ -203,6 +206,6 @@
     </main>
 
     <footer>EcoTrack • Protótipo de validação • 7 materiais</footer>
-    <script type="module" src="script.js?v=20261228-retry"></script>
+    <script type="module" src="script.js?v=20261228-paralelo"></script>
 </body>
 </html>

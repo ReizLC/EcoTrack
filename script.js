@@ -360,8 +360,8 @@ documentoLer.addEventListener("click", async () => {
             }
         }
         const registros = [];
-        for (let n = 0; n < paginas.length; n++) {
-            documentoLer.textContent = `Lendo página ${n + 1} de ${paginas.length}...`;
+        let concluidas = 0;
+        const lerPagina = async (n) => {
             const base64 = await new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => resolve(String(reader.result).split(",")[1]);
@@ -369,20 +369,26 @@ documentoLer.addEventListener("click", async () => {
                 reader.readAsDataURL(paginas[n]);
             });
             let data, error;
-            for (let tentativa = 0; tentativa < 3; tentativa++) {
+            for (let tentativa = 0; tentativa < 2; tentativa++) {
                 ({ data, error } = await supabase.functions.invoke("read-document", {
                     body: { mime_type: "image/jpeg", data_base64: base64 },
                 }));
                 if (!error) break;
-                documentoLer.textContent = `Página ${n + 1} ocupada, tentando de novo...`;
-                await new Promise((resolve) => setTimeout(resolve, 8000 * (tentativa + 1)));
+                await new Promise((resolve) => setTimeout(resolve, 3000));
             }
             if (error) {
                 let detalhe = error.message;
                 try { const corpo = await error.context.json(); detalhe = JSON.stringify(corpo); } catch {}
                 throw new Error(`página ${n + 1}: ${detalhe}`);
             }
-            registros.push(...(data?.registros || []));
+            concluidas++;
+            documentoLer.textContent = `Lendo documento... ${concluidas} de ${paginas.length} página(s) pronta(s)`;
+            return data?.registros || [];
+        };
+        documentoLer.textContent = `Lendo ${paginas.length} página(s) ao mesmo tempo...`;
+        for (let inicio = 0; inicio < paginas.length; inicio += 3) {
+            const lote = await Promise.all([0, 1, 2].map((i) => inicio + i).filter((n) => n < paginas.length).map(lerPagina));
+            for (const paginaRegistros of lote) registros.push(...paginaRegistros);
         }
         documentoRegistros.replaceChildren();
         for (const registro of registros) {
@@ -420,6 +426,46 @@ documentoLer.addEventListener("click", async () => {
         showMessage(documentoMensagem, "Não foi possível ler o documento: " + (erro.message || erro), "error");
     } finally {
         documentoLer.disabled = false; documentoLer.textContent = "Ler documento";
+    }
+});
+
+document.getElementById("documento-importar")?.addEventListener("click", async () => {
+    const arquivo = document.getElementById("documento-importar-arquivo")?.files?.[0];
+    if (!arquivo) { showMessage(documentoMensagem, "Selecione o arquivo de leitura.", "error"); return; }
+    try {
+        const dados = JSON.parse(await arquivo.text());
+        const registros = Array.isArray(dados) ? dados : dados.registros;
+        if (!Array.isArray(registros) || !registros.length) throw new Error("arquivo sem registros");
+        documentoRegistros.replaceChildren();
+        for (const registro of registros) {
+            const row = document.createElement("tr");
+            row.dataset.duvidoso = registro.duvidoso ? "1" : "";
+            row.append(
+                celulaInput(registro.data, "date"),
+                celulaSelect(AREAS_DOCUMENTO, registro.area),
+                celulaSelect(MATERIAIS_DOCUMENTO, registro.material),
+                celulaInput(registro.peso_bruto, "number"),
+                celulaInput(registro.tara, "number"),
+            );
+            const liquido = document.createElement("td"); row.appendChild(liquido);
+            const escrito = document.createElement("td");
+            escrito.textContent = registro.peso_liquido_escrito ?? "—"; row.appendChild(escrito);
+            row.appendChild(celulaSelect(["Carlos", "Adalberto"], registro.empilhador || empilhadorSelect.value));
+            row.appendChild(celulaInput(registro.observacao || ""));
+            const acao = document.createElement("td");
+            const remover = document.createElement("button");
+            remover.type = "button"; remover.className = "secondary-button table-action"; remover.textContent = "Remover";
+            remover.addEventListener("click", () => { row.remove(); atualizarResumoDocumento(); });
+            acao.appendChild(remover); row.appendChild(acao);
+            row.addEventListener("input", () => atualizarLiquido(row));
+            documentoRegistros.appendChild(row);
+            atualizarLiquido(row);
+        }
+        documentoConferencia.hidden = false;
+        atualizarResumoDocumento();
+        showMessage(documentoMensagem, `${registros.length} registro(s) importado(s). Confira, corrija o que precisar e confirme.`, "success");
+    } catch (erro) {
+        showMessage(documentoMensagem, "Não foi possível importar: " + (erro.message || erro), "error");
     }
 });
 document.getElementById("documento-adicionar")?.addEventListener("click", () => {
