@@ -56,12 +56,12 @@ const userHandler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (!["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(mime) || !data) {
     return response_({ error: "invalid_file" }, 400);
   }
-  if (data.length > 14_000_000) return response_({ error: "file_too_large" }, 413);
+  if (data.length > 4_500_000) return response_({ error: "file_too_large" }, 413);
 
   const modelos = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
   let geminiRes: Response | null = null;
   for (const model of [...new Set(modelos)]) {
-    for (let tentativa = 0; tentativa < 2; tentativa++) {
+    for (let tentativa = 0; tentativa < 1; tentativa++) {
       geminiRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
